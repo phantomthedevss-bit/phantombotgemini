@@ -1,7 +1,7 @@
 {
   "name": "phantom-ai-bot",
-  "version": "3.0.0",
-  "description": "PHANTOM AI v3.0 - Gemini Telegram assistant with utilities, privacy controls and games. Built by PHQNTOM.",
+  "version": "3.1.0",
+  "description": "PHANTOM AI v3.1 - Gemini Telegram assistant with owner control centre and web dashboard. Built by PHQNTOM.",
   "private": true,
   "type": "module",
   "main": "server.js",
@@ -9,7 +9,7 @@
     "start": "node server.js",
     "dev": "node --env-file=.env server.js",
     "test": "node --test",
-    "check": "node --check server.js && node --check src/bot.js && node --check src/ai.js && node --check src/tools.js && node --check src/voice.js"
+    "check": "node --check server.js && node --check src/bot.js && node --check src/ai.js && node --check src/tools.js && node --check src/voice.js && node --check src/dashboard.js && node --check api/dashboard.js"
   },
   "engines": {
     "node": "22.x"

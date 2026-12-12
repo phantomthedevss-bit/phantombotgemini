@@ -877,6 +877,7 @@ export async function runTool(name, args, env) {
     return (await tool.run(args ?? {}, env)) ?? { ok: true };
   } catch (err) {
     console.error(`[tool:${name}]`, err?.message ?? err);
+    await env?.store?.recordError({ source: "ai-tool:" + name, message: err?.message ?? err }).catch(() => {});
     return { error: String(err?.message ?? err) };
   }
 }

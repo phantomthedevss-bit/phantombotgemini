@@ -1,10 +1,10 @@
-# 👻 PHANTOM AI v3.0 — Telegram assistant powered by Gemini
+# 👻 PHANTOM AI v3.1 — Telegram assistant powered by Gemini
 
 One codebase, deployable on **Vercel** and/or **Render**.
 
 **Built and maintained by PHQNTOM.**
 
-> v3.0 is a major feature release: direct live-data commands, a utilities toolbox, local security checks, Telegram polls, account backups, safer calculator parsing, and three new AI personalities.
+> v3.1 is a major feature release: direct live-data commands, a utilities toolbox, local security checks, Telegram polls, account backups, safer calculator parsing, and three new AI personalities.
 
 ## What it does
 
@@ -12,10 +12,12 @@ One codebase, deployable on **Vercel** and/or **Render**.
 - 💬 Chat with memory that **survives restarts** (needs the free database)
 - 🖼 Photos · 🎤 incoming voice notes · 📄 PDFs and .txt files · 🔗 links (it reads the page)
 - 🎙️ `/speak` converts text or a replied-to message into a WAV voice file with selectable voices
-- 🧰 `/tools` opens the v3.0 toolbox; weather, news, crypto prices, currency conversion, calculator and Wikipedia have direct commands
+- 🧰 `/tools` opens the v3.1 toolbox; weather, news, crypto prices, currency conversion, calculator and Wikipedia have direct commands
 - 🛡️ Local URL warning checks, SHA-256 fingerprints, UUID generation and text statistics
 - 📊 Native Telegram polls, runtime status, private JSON data export and privacy information
 - 🎭 New personalities: study partner, research analyst and defensive security tutor
+- 🌐 Private browser dashboard with its own AI chat, conversation history, saved memories, usage stats and defensive Cyber Lab
+- ⚙️ Owner Control Centre: user activity, per-user limits and access controls, broadcasts, maintenance mode, command switches and system logs
 - 🎭 Personalities: assistant, coder, teacher, concise, naija buddy, life coach, creative writer, **plus your own** (`/persona`)
 
 **It can DO things** (function calling: just ask in plain words)
@@ -45,7 +47,7 @@ Magic 8-ball · a personal scoreboard across all of them.
 - `/menu` opens a button menu
 - Under every answer: 🔄 Regenerate · ✂️ Shorter · 🧹 New chat
 
-> **No new required environment variables or database changes are needed for v3.0.** Voice generation uses the existing `GEMINI_API_KEY`; `GEMINI_TTS_MODEL` and `GEMINI_TTS_VOICE` are optional overrides. Games, notes, expenses and
+> **No new required environment variables or database changes are needed for v3.1.** Voice generation uses the existing `GEMINI_API_KEY`; `GEMINI_TTS_MODEL` and `GEMINI_TTS_VOICE` are optional overrides. Games, notes, expenses and
 > habits work even without Upstash connected (they just won't survive a restart). Price alerts,
 > page watching and scheduled AI messages need Upstash, same as reminders already did.
 
@@ -89,6 +91,7 @@ Magic 8-ball · a personal scoreboard across all of them.
 ```
 phantom-ai-bot/
 ├── src/
+│   ├── dashboard.js # password-protected owner dashboard API + web AI workspace
 │   ├── bot.js        # commands, menus, buttons (shared)
 │   ├── ai.js         # Gemini chat + function-calling loop + personas (shared)
 │   ├── voice.js      # Gemini text-to-speech WAV generation
@@ -104,10 +107,11 @@ phantom-ai-bot/
 │   └── format.js     # markdown -> Telegram HTML, message splitting
 ├── server.js         # RENDER entry point
 ├── api/
+│   ├── dashboard.js # Vercel dashboard endpoint
 │   ├── webhook.js    # VERCEL entry point
 │   ├── set-webhook.js# VERCEL one-time setup endpoint
 │   └── cron.js       # VERCEL "every minute" endpoint (reminders + briefing)
-├── public/index.html
+├── public/index.html # Owner Control Centre + PHANTOM Web Dashboard
 ├── vercel.json · render.yaml · package.json · .env.example
 ```
 
@@ -126,10 +130,32 @@ phantom-ai-bot/
 | `NEWS_COUNTRY` | optional | 2-letter country for headlines, e.g. `NG`, `GB`, `US`, `KE`. Default `US` |
 | `TAVILY_API_KEY` | optional | Enables live web search (free key at tavily.com; check their current free limits) |
 | `CRON_SECRET` | optional | Separate password for the cron URL. Defaults to `WEBHOOK_SECRET` |
-| `DAILY_MESSAGE_LIMIT` | optional | Max AI messages per user per day, e.g. `50`. Empty = unlimited. Protects your Gemini quota |
+| `DAILY_MESSAGE_LIMIT` | optional | Default max AI messages per user per day; the dashboard can override it. Empty = unlimited |
+| `DASHBOARD_PASSWORD` | required for web dashboard | Private password used to sign in to the Owner Control Centre |
+| `DASHBOARD_SESSION_SECRET` | required for web dashboard | Separate random secret used to sign dashboard sessions |
+| `DASHBOARD_ADMIN_TELEGRAM_IDS` | optional, recommended | Comma-separated Telegram IDs that bypass maintenance mode and user blocks |
 | `GEMINI_MODEL` / `GEMINI_FALLBACK_MODEL` | optional | Defaults `gemini-3.5-flash` / `gemini-3.5-flash-lite` |
 
 ---
+
+## Owner Control Centre & PHANTOM Web Dashboard
+
+Open your deployed app's root URL (the Vercel or Render website) to access the private dashboard. It includes:
+
+- **Overview:** total users, active users, message and AI usage counts, runtime status, memory use and database health.
+- **AI workspace:** chat with PHANTOM AI in your browser, create / rename / delete conversations, switch built-in personalities and manage the workspace's saved memories.
+- **Users & access:** view Telegram users, block / unblock access and set an individual daily AI limit. Leave a user's limit blank to inherit the global limit; set it to `0` for unlimited.
+- **Broadcast:** send an announcement to users who have started a private chat with the bot. Group-only users are not broadcast recipients.
+- **Bot controls:** pause non-admin users with maintenance mode, set a global daily AI limit and temporarily disable individual commands.
+- **System logs:** inspect recent errors. Common bot-token / key patterns are redacted before errors are stored.
+- **Cyber Lab:** short defensive learning tracks for networking, web security, Linux hardening, secure coding, incident response and privacy.
+
+**Dashboard setup**
+1. Add `DASHBOARD_PASSWORD` and `DASHBOARD_SESSION_SECRET` to your Vercel / Render environment variables. Use long, unique values; generate the session secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+2. Optionally set `DASHBOARD_ADMIN_TELEGRAM_IDS` to your Telegram ID (get it with `/id`). Those IDs can still use the bot during maintenance mode and bypass user blocks.
+3. Redeploy the app, then open the normal project URL and sign in with `DASHBOARD_PASSWORD`.
+
+The dashboard uses an HttpOnly, SameSite=Strict, signed session cookie. Its AI chat and memories are separate from Telegram users' conversations. Dashboard analytics begin collecting users after v3.1 is deployed; earlier activity is not backfilled. **Connect Upstash Redis** to keep user records, settings, logs, memories and conversations across restarts. Without it, the dashboard works in RAM-only mode and data is temporary.
 
 ## Add the database (needed for reminders, briefing, saved facts, permanent memory)
 
@@ -202,7 +228,8 @@ Your bot is already connected to GitHub, so updating = change the files, then le
 
 **1. Add the new environment variables first** (Vercel → project → **Settings → Environment Variables**)
 - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (from the database step)
-- Optional: `NEWS_COUNTRY`, `ALLOWED_USER_IDS`, `TAVILY_API_KEY`
+- `DASHBOARD_PASSWORD` and `DASHBOARD_SESSION_SECRET` (for the web dashboard)
+- Optional: `DASHBOARD_ADMIN_TELEGRAM_IDS`, `NEWS_COUNTRY`, `ALLOWED_USER_IDS`, `TAVILY_API_KEY`
 
 **2. Put the new files on GitHub**
 - *No git needed:* unzip the project → open your repo on github.com → **Add file → Upload files** → drag in **everything inside the unzipped folder** (including the `src` and `api` folders) → **Commit changes**. Files with the same name get replaced.

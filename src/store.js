@@ -139,6 +139,95 @@ export function createStore(botId) {
       await redis.del(k("doc", kind, id));
     },
 
+    /* -------------------- dashboard control & observability -------------------- */
+    async recordActivity(user) {
+      if (!user?.id) return null;
+      const id = String(user.id);
+      const key = k("users");
+      const previous = parse(await redis.hget(key, id), {});
+      const now = Date.now();
+      const chatType = String(user.chatType || previous.chatType || "");
+      const record = {
+        id,
+        firstName: String(user.firstName || previous.firstName || "").slice(0, 80),
+        username: String(user.username || previous.username || "").slice(0, 80),
+        chatType,
+        privateChatId: chatType === "private" ? String(user.chatId || id) : (previous.privateChatId || null),
+        firstSeen: Number(previous.firstSeen || now),
+        lastSeen: now,
+        messages: Number(previous.messages || 0) + (user.isMessage ? 1 : 0),
+      };
+      await redis.hset(key, { [id]: json(record) });
+      return record;
+    },
+
+    async listUsers() {
+      const raw = pairsToObject(await redis.hgetall(k("users")));
+      return Object.values(raw).map((value) => parse(value)).filter(Boolean);
+    },
+
+    async getBotSettings() {
+      const base = {
+        maintenance: false,
+        disabledCommands: [],
+        defaultDailyLimit: Math.max(0, Number(process.env.DAILY_MESSAGE_LIMIT || 0)),
+      };
+      const saved = parse(await redis.get(k("admin", "settings")), {});
+      return { ...base, ...saved };
+    },
+
+    async saveBotSettings(settings) {
+      const clean = {
+        maintenance: Boolean(settings?.maintenance),
+        disabledCommands: Array.isArray(settings?.disabledCommands) ? settings.disabledCommands : [],
+        defaultDailyLimit: Math.max(0, Math.min(5000, Number(settings?.defaultDailyLimit) || 0)),
+      };
+      await redis.set(k("admin", "settings"), json(clean));
+      return clean;
+    },
+
+    async getUserControl(userId) {
+      const saved = parse(await redis.get(k("user-control", userId)), {});
+      return { blocked: false, dailyLimit: null, ...saved };
+    },
+
+    async saveUserControl(userId, patch) {
+      const current = await this.getUserControl(userId);
+      const next = {
+        ...current,
+        ...patch,
+        blocked: Boolean(patch?.blocked ?? current.blocked),
+        dailyLimit: patch && Object.prototype.hasOwnProperty.call(patch, "dailyLimit")
+          ? patch.dailyLimit
+          : current.dailyLimit,
+      };
+      await redis.set(k("user-control", userId), json(next));
+      return next;
+    },
+
+    async recordError(entry) {
+      const at = Date.now();
+      const message = String(entry?.message || "Unknown error")
+        .replace(/bot\d+:[A-Za-z0-9_-]+/g, "[redacted bot token]")
+        .replace(/(api[_-]?key|token|password)\s*[:=]\s*\S+/gi, "$1=[redacted]")
+        .slice(0, 500);
+      const record = {
+        at,
+        source: String(entry?.source || "runtime").slice(0, 60),
+        message,
+      };
+      await redis.zadd(k("admin", "errors"), { score: at, member: json(record) });
+      const all = await redis.zrange(k("admin", "errors"), 0, at, { byScore: true });
+      if (all.length > 200) await redis.zrem(k("admin", "errors"), all[0]);
+      return record;
+    },
+
+    async getRecentErrors(limit = 40) {
+      const all = await redis.zrange(k("admin", "errors"), 0, Date.now(), { byScore: true });
+      return all.slice(-Math.max(1, Math.min(100, Number(limit) || 40))).reverse()
+        .map((value) => parse(value)).filter(Boolean);
+    },
+
     /* ----------------- scheduled items (reminders, alerts, watches) ----------------- */
     // member format: "<kind>|<userId>|<id>"  (r = reminder, a = price alert, w = page watch, b = briefing)
     async scheduleItem(member, atMs) {

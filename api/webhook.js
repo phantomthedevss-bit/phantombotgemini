@@ -20,6 +20,7 @@ export default async function handler(req, res) {
     await processUpdate(bot, req.body);
   } catch (err) {
     console.error("❌ Update failed:", err);
+    await bot.store.recordError({ source: "telegram-webhook", message: err?.message || "Update failed" }).catch(() => {});
   }
   // Always 200 so Telegram doesn't keep re-sending a failing update.
   return res.status(200).send("ok");

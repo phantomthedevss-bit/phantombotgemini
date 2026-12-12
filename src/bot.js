@@ -153,6 +153,50 @@ export function createBot(token) {
     .map((s) => s.trim())
     .filter(Boolean);
 
+  // Only these explicitly configured Telegram IDs bypass dashboard maintenance and user blocks.
+  const dashboardAdmins = new Set(
+    (process.env.DASHBOARD_ADMIN_TELEGRAM_IDS || "")
+      .split(",").map((s) => s.trim()).filter(Boolean),
+  );
+
+  bot.use(async (ctx, next) => {
+    const user = ctx.from;
+    if (user?.id && !user.is_bot) {
+      try {
+        await store.recordActivity({
+          id: user.id,
+          firstName: user.first_name,
+          username: user.username,
+          chatType: ctx.chat?.type,
+          chatId: ctx.chat?.id,
+          isMessage: Boolean(ctx.message),
+        });
+        const [settings, control] = await Promise.all([
+          store.getBotSettings(),
+          store.getUserControl(user.id),
+        ]);
+        const isAdmin = dashboardAdmins.has(String(user.id));
+        let blockedReason = "";
+        if (!isAdmin && control.blocked) blockedReason = "⛔ Your access to PHANTOM AI has been disabled by its administrator.";
+        else if (!isAdmin && settings.maintenance) blockedReason = "🛠 PHANTOM AI is in maintenance mode. Please try again later.";
+        const command = ctx.message?.text?.match(/^\/([a-z0-9_]+)/i)?.[1]?.toLowerCase();
+        if (!blockedReason && !isAdmin && command && settings.disabledCommands?.includes(command)) {
+          blockedReason = "⚙️ The /" + command + " command is temporarily disabled.";
+        }
+        if (blockedReason) {
+          if (ctx.callbackQuery) await ctx.answerCallbackQuery({ text: blockedReason, show_alert: true }).catch(() => {});
+          else if (ctx.message) await ctx.reply(blockedReason).catch(() => {});
+          return;
+        }
+      } catch (err) {
+        console.error("[control middleware]", err?.message || err);
+        await store.recordError({ source: "bot-control", message: err?.message || "Control middleware failed" }).catch(() => {});
+        // A database outage must not make Telegram completely unusable.
+      }
+    }
+    return next();
+  });
+
   /* ----------------------------- small helpers ----------------------------- */
 
   const isPrivate = (ctx) => ctx.chat?.type === "private";
@@ -185,13 +229,18 @@ export function createBot(token) {
   const replyAnswer = (ctx, text) =>
     replyLong(ctx, text, replyOpts(ctx), isPrivate(ctx) ? { reply_markup: answerButtons() } : {});
 
-  // Optional protection for your free Gemini quota: DAILY_MESSAGE_LIMIT=50 caps AI requests per user per day.
+  // Daily usage is counted even when unlimited, so the Owner Control Centre can show real usage.
   const DAILY_LIMIT = Number(process.env.DAILY_MESSAGE_LIMIT || 0);
   async function withinLimit(userId) {
-    if (!DAILY_LIMIT) return true;
-    return (await store.bumpUsage(userId)) <= DAILY_LIMIT;
+    const [settings, control] = await Promise.all([
+      store.getBotSettings(),
+      store.getUserControl(userId),
+    ]);
+    const limit = control.dailyLimit == null ? Number(settings.defaultDailyLimit ?? DAILY_LIMIT) : Number(control.dailyLimit);
+    const used = await store.bumpUsage(userId);
+    return !limit || used <= limit;
   }
-  const limitText = () => `📊 You've used your ${DAILY_LIMIT} AI messages for today. The counter resets at midnight UTC.`;
+  const limitText = () => `📊 You've reached your daily AI message limit. It resets at midnight UTC.`;
 
   /** Talk to Gemini with memory + tools and reply. */
   async function askAI(ctx, parts, historyNote) {
@@ -209,6 +258,7 @@ export function createBot(token) {
       await replyAnswer(ctx, answer);
     } catch (err) {
       console.error("[askAI]", err?.message ?? err);
+      await store.recordError({ source: "telegram-ai", message: err?.message ?? err }).catch(() => {});
       await ctx.reply(friendlyError(err));
     }
   }
@@ -220,6 +270,7 @@ export function createBot(token) {
     try {
       await replyLong(ctx, await oneShot(instruction, text), replyOpts(ctx));
     } catch (err) {
+      await store.recordError({ source: "telegram-task", message: err?.message ?? err }).catch(() => {});
       await ctx.reply(friendlyError(err));
     }
   }
@@ -244,7 +295,7 @@ export function createBot(token) {
   const viewHelp = () => ({ text: HELP, kb: kb([BACK]) });
 
   const viewTools = () => ({
-    text: "🧰 *PHANTOM TOOLBOX — v3.0*\n\n🌦 Live data\n/weather Lagos · /news technology · /price btc · /convert 250 USD NGN\n\n🧠 Knowledge & maths\n/wiki Ada Lovelace · /search latest AI news · /calc (15% of 2000)\n\n🛡️ Safe utilities\n/urlcheck example.com · /hash text · /uuid · /textstats your text\n\n📊 Telegram & account\n/poll Question? | Option A | Option B · /status · /export · /privacy\n\nPersonal settings\n/budget 50000 · /currency NGN",
+    text: "🧰 *PHANTOM TOOLBOX — v3.1*\n\n🌦 Live data\n/weather Lagos · /news technology · /price btc · /convert 250 USD NGN\n\n🧠 Knowledge & maths\n/wiki Ada Lovelace · /search latest AI news · /calc (15% of 2000)\n\n🛡️ Safe utilities\n/urlcheck example.com · /hash text · /uuid · /textstats your text\n\n📊 Telegram & account\n/poll Question? | Option A | Option B · /status · /export · /privacy\n\nPersonal settings\n/budget 50000 · /currency NGN",
     kb: kb([BACK]),
   });
 
@@ -415,7 +466,7 @@ export function createBot(token) {
   );
 
   bot.command("help", (ctx) => ctx.reply(HELP));
-  bot.command("about", (ctx) => ctx.reply("👻 PHANTOM AI v3.0.0\nPowered by Google Gemini.\nBuilt and maintained by PHQNTOM.\n\nUse /tools for the expanded utilities toolbox and /help for every command."));
+  bot.command("about", (ctx) => ctx.reply("👻 PHANTOM AI v3.1.0\nPowered by Google Gemini.\nBuilt and maintained by PHQNTOM.\n\nOpen the deployed project website for the private Owner Control Centre and browser AI workspace.\nUse /tools for utilities and /help for every command."));
   bot.command("menu", (ctx) => ctx.reply(viewMain().text, { reply_markup: viewMain().kb }));
 
   bot.command("id", (ctx) => ctx.reply(`🪪 Your user ID: ${ctx.from?.id}\n💬 This chat ID: ${ctx.chat.id}`));
@@ -450,7 +501,7 @@ export function createBot(token) {
     );
   });
 
-  /* -------------------------- PHANTOM v3.0 toolbox -------------------------- */
+  /* -------------------------- PHANTOM v3.1 toolbox -------------------------- */
   bot.command("tools",async ctx=>{const v=viewTools();return ctx.reply(v.text,{reply_markup:v.kb,parse_mode:"Markdown"});});
   bot.command("weather",async ctx=>{
     const city=ctx.match.trim();if(!city)return ctx.reply("Usage: /weather Lagos");
@@ -512,20 +563,20 @@ export function createBot(token) {
   });
   bot.command("status",async ctx=>{
     const m=process.memoryUsage(),p=await store.getProfile(ctx.from.id),u=Math.floor(process.uptime());
-    return ctx.reply("🛰️ PHANTOM AI v3.0 STATUS\n\nRuntime: online ✅\nNode.js: "+process.version+"\nUptime: "+Math.floor(u/3600)+"h "+Math.floor((u%3600)/60)+"m "+(u%60)+"s\nMemory: "+(m.rss/1048576).toFixed(1)+" MB RSS\nStorage: "+(store.persistent?"Upstash persistent ✅":"RAM only ⚠️")+"\nYour mode: "+resolvePersona(p).key+"\nAI model: "+(process.env.GEMINI_MODEL||"gemini-3.5-flash"));
+    return ctx.reply("🛰️ PHANTOM AI v3.1 STATUS\n\nRuntime: online ✅\nNode.js: "+process.version+"\nUptime: "+Math.floor(u/3600)+"h "+Math.floor((u%3600)/60)+"m "+(u%60)+"s\nMemory: "+(m.rss/1048576).toFixed(1)+" MB RSS\nStorage: "+(store.persistent?"Upstash persistent ✅":"RAM only ⚠️")+"\nYour mode: "+resolvePersona(p).key+"\nAI model: "+(process.env.GEMINI_MODEL||"gemini-3.5-flash"));
   });
   bot.command("export",async ctx=>{
     if(!isPrivate(ctx))return ctx.reply("🔒 For privacy, use /export in your private chat with PHANTOM.");
     await ctx.replyWithChatAction("upload_document");
     try{
-      const id=ctx.from.id,data={format:"PHANTOM AI personal data export",version:"3.0.0",exportedAt:new Date().toISOString(),
+      const id=ctx.from.id,data={format:"PHANTOM AI personal data export",version:"3.1.0",exportedAt:new Date().toISOString(),
         profile:await store.getProfile(id),privateChatHistory:await store.getHistory(id),
         notes:await store.getDoc("notes",id,[]),expenses:await store.getDoc("expenses",id,[]),habits:await store.getDoc("habits",id,[]),
         priceAlerts:await store.getDoc("alerts",id,[]),watchedPages:await store.getDoc("watches",id,[]),
         reminders:store.persistent?await store.listReminders(id):[],aiMessagesToday:await store.getUsage(id),
         exclusions:"Group-chat histories and server/API credentials are not included."};
       const json=JSON.stringify(data,null,2);if(Buffer.byteLength(json,"utf8")>18*1024*1024)return ctx.reply("📦 Your export is too large for a Telegram document.");
-      return ctx.replyWithDocument(new InputFile(Buffer.from(json,"utf8"),"PHANTOM-AI-personal-backup.json"),{caption:"📦 Your PHANTOM AI v3.0 personal data backup. Keep this file private."});
+      return ctx.replyWithDocument(new InputFile(Buffer.from(json,"utf8"),"PHANTOM-AI-personal-backup.json"),{caption:"📦 Your PHANTOM AI v3.1 personal data backup. Keep this file private."});
     }catch(e){return ctx.reply("⚠️ Export failed: "+e.message);}
   });
   bot.command("privacy",ctx=>ctx.reply("🔐 PHANTOM PRIVACY\n\n• Saved facts, settings, tasks, notes, expenses, habits and reminders belong to your bot account.\n• Conversation history is used for context. Group history is separated per member.\n• /export creates a private JSON backup of profile and personal records.\n• /reset clears current conversation history. /forget all removes saved facts.\n• Do not send passwords, API keys or secrets to an AI bot.\n\nUse /me to check whether Upstash storage is connected."));

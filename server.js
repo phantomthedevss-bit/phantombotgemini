@@ -7,6 +7,7 @@
 import express from "express";
 import { createBot, processUpdate, COMMANDS, ALLOWED_UPDATES } from "./src/bot.js";
 import { runDue } from "./src/scheduler.js";
+import { handleDashboard } from "./src/dashboard.js";
 
 const token = process.env.BOT_TOKEN;
 if (!token) {
@@ -22,6 +23,8 @@ const port = Number(process.env.PORT) || 3000;
 const bot = createBot(token);
 const app = express();
 app.use(express.json({ limit: "2mb" }));
+app.all("/api/dashboard", handleDashboard);
+app.use(express.static("public"));
 
 app.get("/", (_req, res) => res.send("PHANTOM AI (Render) is running 👻"));
 app.get("/health", (_req, res) => res.json({ ok: true, uptime: Math.round(process.uptime()) }));
@@ -31,7 +34,10 @@ app.post("/webhook", (req, res) => {
     return res.sendStatus(401);
   }
   res.sendStatus(200); // answer Telegram immediately, process in the background
-  processUpdate(bot, req.body).catch((err) => console.error("❌ Update failed:", err));
+  processUpdate(bot, req.body).catch((err) => {
+    console.error("❌ Update failed:", err);
+    bot.store.recordError({ source: "telegram-webhook", message: err?.message || "Update failed" }).catch(() => {});
+  });
 });
 
 // Optional external trigger (the built-in timer below already does this while the service is awake).
@@ -42,6 +48,7 @@ app.get("/cron", async (req, res) => {
     res.json({ ok: true, processed: await runDue(bot.api, bot.store) });
   } catch (err) {
     console.error("❌ Cron failed:", err);
+    bot.store.recordError({ source: "scheduler", message: err?.message || "Cron failed" }).catch(() => {});
     res.status(500).json({ ok: false });
   }
 });

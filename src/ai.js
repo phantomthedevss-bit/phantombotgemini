@@ -204,7 +204,7 @@ const toContents = (history) => history.map((h) => ({ role: h.role, parts: [{ te
  * @param {string} [a.historyNote]  What to store in memory instead of raw media
  * @param {string} [a.name]      The user's first name (saved to their profile)
  */
-export async function chat({ store, userId, chatId, parts, historyNote, name }) {
+export async function chat({ store, userId, chatId, parts, historyNote, name, readOnly = false }) {
   const profile = await store.getProfile(userId);
   if (name && profile.name !== name) {
     profile.name = name;
@@ -214,7 +214,7 @@ export async function chat({ store, userId, chatId, parts, historyNote, name }) 
   const historyId = conversationKey(chatId, userId);
   const history = await store.getHistory(historyId);
   const contents = [...toContents(history), { role: "user", parts }];
-  const env = { store, userId, chatId, profile };
+  const env = { store, userId, chatId, profile, readOnly };
   const text = await generate({ contents, system: buildSystem(profile, true), env });
 
   history.push({ role: "user", text: historyNote ?? partsToText(parts) }, { role: "model", text });

@@ -1,34 +1,276 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090914"><meta name="description" content="PHANTOM AI v3.0 — Gemini-powered Telegram assistant built by PHQNTOM.">
-<title>PHANTOM AI v3.0 — Built by PHQNTOM</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090914">
+<meta name="description" content="PHANTOM AI — private owner control centre and web dashboard by PHQNTOM.">
+<title>PHANTOM AI — Owner Console</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}
-body{margin:0;min-height:100vh;color:#f4f1ff;background:radial-gradient(ellipse at 12% 5%,rgba(119,74,255,.22),transparent 34rem),radial-gradient(ellipse at 90% 35%,rgba(40,183,255,.12),transparent 32rem),#090914}
-a{color:inherit}.shell{max-width:1080px;margin:0 auto;padding:28px 24px 30px}header{display:flex;align-items:center;gap:12px;min-height:48px}
-.mark{width:42px;height:42px;display:grid;place-items:center;border:1px solid #39315d;border-radius:14px;background:#17142a;font-size:22px}.brand{font-weight:800;letter-spacing:.14em;font-size:13px}
-.version{margin-left:auto;border:1px solid #373052;background:rgba(255,255,255,.04);padding:7px 11px;border-radius:99px;color:#c7baff;font-size:11px;letter-spacing:.12em}
-.hero{padding:94px 0 65px;max-width:790px}.eyebrow{color:#a997ff;font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
-.dot{display:inline-block;width:7px;height:7px;background:#8c74ff;border-radius:50%;margin:0 9px 1px 0;box-shadow:0 0 14px #8c74ff}
-h1{margin:19px 0;font-size:clamp(43px,8vw,76px);line-height:1.02;letter-spacing:-.06em}h1 em{font-style:normal;background:linear-gradient(95deg,#a68bff,#6ed8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.intro{max-width:650px;color:#a9a5bb;font-size:17px;line-height:1.75}.actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:30px}
-.source{display:inline-block;padding:13px 18px;text-decoration:none;background:#eee9ff;color:#171126;font-weight:800;border-radius:12px;transition:transform .2s ease,box-shadow .2s ease}.source:hover{transform:translateY(-2px);box-shadow:0 12px 35px rgba(133,103,255,.25)}
-.caption{color:#817d96;font-size:12px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{padding:21px;min-height:148px;border:1px solid #26233c;border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018))}
-.icon{font-size:22px}.card h2{font-size:15px;margin:15px 0 7px}.card p{margin:0;color:#9995ac;font-size:13px;line-height:1.6}
-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #252238;margin-top:54px;padding-top:20px;color:#77738d;font-size:12px}footer strong{color:#c7baff}
-@media(max-width:720px){.shell{padding:20px 17px 24px}.hero{padding:72px 0 47px}.grid{grid-template-columns:1fr}.card{min-height:0}.intro{font-size:15px}}
-</style></head><body><div class="shell">
-<header><div class="mark">👻</div><div class="brand">PHANTOM AI</div><div class="version">VERSION 3.0.0</div></header>
-<main class="hero"><div class="eyebrow"><span class="dot"></span>Telegram assistant · Gemini powered</div>
-<h1>Your everyday assistant.<br><em>Now in a new dimension.</em></h1>
-<p class="intro">One Telegram bot for useful answers, smarter routines, live information, study support, privacy tools, quick utilities, voice generation and games — built to stay easy to use.</p>
-<div class="actions"><a class="source" href="https://github.com/phantomthedevss-bit/phantombotgemini" target="_blank" rel="noopener noreferrer">Explore the source ↗</a><span class="caption">Open your bot in Telegram and send /start.</span></div></main>
-<section class="grid" aria-label="Features">
-<article class="card"><div class="icon">🧠</div><h2>Personal AI</h2><p>Memory, saved facts, custom personas, study partner and research analyst modes.</p></article>
-<article class="card"><div class="icon">🧰</div><h2>PHANTOM Toolbox</h2><p>Weather, news, currency conversion, crypto quotes, maths, Wikipedia and quick text utilities.</p></article>
-<article class="card"><div class="icon">🛡️</div><h2>Privacy & safety</h2><p>Static URL warning checks, SHA-256 fingerprints, private personal-data export and privacy information.</p></article>
-<article class="card"><div class="icon">⏰</div><h2>Daily organisation</h2><p>Reminders, briefings, to-dos, searchable notes, budgets, expenses and habit streaks.</p></article>
-<article class="card"><div class="icon">🎙️</div><h2>Voice & Telegram</h2><p>Gemini voice generation, native Telegram polls and live runtime status.</p></article>
-<article class="card"><div class="icon">🎮</div><h2>Games & quick fun</h2><p>Offline trivia, word chain, riddles, hangman, tic-tac-toe and other mini-games.</p></article>
-</section><footer><span>PHANTOM AI v3.0.0 · Telegram + Gemini</span><span>Made with 👻 by <strong>PHQNTOM</strong></span></footer>
-</div></body></html>
+:root{color-scheme:dark;--bg:#090914;--panel:#111120;--panel2:#17172a;--line:#292943;--muted:#9292ae;--text:#f4f3ff;--purple:#9a80ff;--cyan:#68d9e8;--red:#ff6f88;--green:#64d8a4;--radius:17px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 8% 0%,rgba(113,82,255,.14),transparent 34rem),radial-gradient(ellipse at 95% 20%,rgba(55,188,220,.08),transparent 28rem),var(--bg);color:var(--text);min-height:100vh}button,input,textarea,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}.hidden{display:none!important}
+.login-shell{min-height:100vh;display:grid;place-items:center;padding:22px}.login-card{width:min(440px,100%);background:linear-gradient(150deg,#19172e,#111120 70%);border:1px solid #343052;border-radius:24px;padding:34px;box-shadow:0 28px 100px #0008}.brandmark{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;background:#292143;border:1px solid #534578;font-size:26px;margin-bottom:20px}.eyebrow{font-size:10px;letter-spacing:.2em;font-weight:850;text-transform:uppercase;color:#b8a7ff}.login-card h1{font-size:30px;letter-spacing:-.04em;margin:10px 0}.sub{color:var(--muted);font-size:13px;line-height:1.7}.field{display:grid;gap:8px;margin:20px 0}.field label,.label{font-size:12px;color:#b7b5cc;font-weight:700}.field input,.field textarea,.field select,.control-input{width:100%;background:#0b0b17;color:var(--text);border:1px solid #34334f;border-radius:11px;padding:12px 13px}.btn{border:1px solid transparent;border-radius:11px;padding:11px 15px;font-weight:750;background:#eeeaff;color:#171126;transition:.15s}.btn:hover{transform:translateY(-1px);filter:brightness(1.06)}.btn.secondary{background:#201e35;border-color:#3c385b;color:#e5e0ff}.btn.ghost{background:transparent;border-color:#3a3856;color:#d8d4ec}.btn.danger{background:#3a1d2c;border-color:#72334a;color:#ffb5c5}.btn.success{background:#17352f;border-color:#286b56;color:#9cf0c7}.btn.small{padding:7px 10px;font-size:11px}.error{color:#ff9bad;min-height:18px;font-size:12px;margin-top:10px}
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}.sidebar{position:sticky;top:0;height:100vh;border-right:1px solid var(--line);background:rgba(12,12,24,.9);padding:22px 15px;display:flex;flex-direction:column;gap:22px}.brand{display:flex;align-items:center;gap:11px;padding:0 8px}.brand .brandmark{width:39px;height:39px;margin:0;border-radius:13px;font-size:20px}.brand strong{font-size:12px;letter-spacing:.15em}.brand span{display:block;color:var(--muted);font-size:10px;margin-top:4px}.nav-label{color:#6e6d87;font-size:9px;letter-spacing:.18em;text-transform:uppercase;font-weight:800;padding:0 11px;margin-bottom:6px}.nav{display:grid;gap:5px}.nav button{border:1px solid transparent;background:transparent;color:#aaa9c1;text-align:left;padding:11px 12px;border-radius:11px;font-size:12px;font-weight:650}.nav button:hover{background:#19182b;color:white}.nav button.active{background:linear-gradient(90deg,#282044,#1b1b31);border-color:#49406e;color:#fff}.nav button span{display:inline-block;width:25px}.sidebar-bottom{margin-top:auto;border-top:1px solid var(--line);padding:16px 7px 0;color:var(--muted);font-size:10px;line-height:1.7}.sidebar-bottom strong{color:#d9ceff}.main{min-width:0;padding:27px clamp(16px,3vw,40px) 55px;max-width:1600px;width:100%;margin:0 auto}.topbar{display:flex;align-items:center;gap:12px;margin-bottom:27px}.topbar h1{margin:0;font-size:22px;letter-spacing:-.04em}.topbar p{margin:5px 0 0;color:var(--muted);font-size:11px}.topright{margin-left:auto;display:flex;gap:9px;align-items:center}.status{font-size:10px;border:1px solid #285744;background:#14291f;color:#9ce5bf;border-radius:99px;padding:7px 10px}.status.offline{border-color:#74404c;background:#2b1821;color:#ffacbd}
+.view{display:none}.view.active{display:block}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.card{background:linear-gradient(150deg,rgba(27,26,47,.95),rgba(16,16,29,.96));border:1px solid var(--line);border-radius:var(--radius);padding:18px;min-width:0}.metric .metric-label{font-size:10px;color:var(--muted);font-weight:650}.metric .metric-value{font-size:29px;font-weight:800;letter-spacing:-.05em;margin:11px 0 3px}.metric .metric-note{font-size:10px;color:#7c7b99}.section-head{display:flex;align-items:center;gap:12px;justify-content:space-between;margin:24px 0 12px}.section-head h2{font-size:14px;margin:0}.section-head p{font-size:10px;color:var(--muted);margin:5px 0 0}.two{display:grid;grid-template-columns:1.2fr .8fr;gap:13px}.health-list{display:grid;gap:12px}.health-row{display:flex;justify-content:space-between;gap:12px;font-size:11px;color:#bcbad0;border-bottom:1px solid #29283e;padding-bottom:10px}.health-row:last-child{border:0;padding:0}.health-row b{color:#e5e2f5;text-align:right}
+.panel-title{font-size:14px;margin:0 0 7px}.panel-desc{color:var(--muted);font-size:11px;line-height:1.6;margin:0 0 17px}.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.toolbar input,.toolbar select{background:#0b0b17;border:1px solid #34334f;border-radius:10px;color:var(--text);padding:9px 11px}.toolbar input{min-width:180px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px}.table{width:100%;border-collapse:collapse;min-width:780px}.table th,.table td{text-align:left;padding:12px 13px;border-bottom:1px solid #26253c;font-size:11px;vertical-align:middle}.table th{color:#9694af;text-transform:uppercase;letter-spacing:.1em;font-size:9px;background:#151528}.table tr:last-child td{border-bottom:0}.muted{color:var(--muted)}.pill{display:inline-flex;align-items:center;gap:5px;border:1px solid #41405e;border-radius:99px;padding:4px 8px;font-size:9px;color:#d8d1ff}.pill.red{border-color:#6b3749;color:#ffafc0;background:#321b25}.pill.green{border-color:#286148;color:#9be8c3;background:#162b22}.inline-actions{display:flex;gap:6px;align-items:center}.inline-actions input{width:75px;padding:7px;background:#0b0b17;border:1px solid #3a3854;border-radius:8px;color:white;font-size:10px}.toggle{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #2b2941;font-size:12px}.toggle:last-child{border:0}.toggle input{accent-color:#9a80ff;width:17px;height:17px}.command-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.command-item{display:flex;gap:8px;align-items:flex-start;border:1px solid #302e48;background:#111120;border-radius:10px;padding:9px;font-size:10px}.command-item input{accent-color:#9a80ff;margin-top:2px}.command-item b{color:#e4dcff}
+.textarea{width:100%;min-height:150px;background:#0b0b17;border:1px solid #34334f;border-radius:12px;color:var(--text);padding:13px;resize:vertical}.notice{border:1px solid #594b30;background:#2a2418;color:#e9d5a2;padding:12px 14px;border-radius:12px;font-size:11px;line-height:1.6;margin-bottom:14px}.log-list{display:grid;gap:9px}.log-item{border:1px solid var(--line);background:#111120;border-radius:12px;padding:12px}.log-meta{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:9px;margin-bottom:7px}.log-item p{font-size:11px;line-height:1.5;margin:0;overflow-wrap:anywhere;color:#ddd9ed}
+.chat-layout{display:grid;grid-template-columns:225px minmax(0,1fr);gap:13px;min-height:570px}.chat-sidebar{padding:13px;background:#111120;border:1px solid var(--line);border-radius:15px}.conversation-list{display:grid;gap:6px;margin-top:13px}.conversation{background:transparent;border:1px solid transparent;border-radius:9px;padding:9px;text-align:left;color:#aaa8c1;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.conversation.active,.conversation:hover{background:#222039;border-color:#48406c;color:#fff}.chat-panel{display:flex;flex-direction:column;min-height:570px;padding:0;overflow:hidden}.chat-toolbar{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:9px}.chat-toolbar select{margin-left:auto;background:#0b0b17;color:white;border:1px solid #393652;border-radius:9px;padding:8px;font-size:10px}.chat-messages{flex:1;min-height:350px;max-height:62vh;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:13px}.bubble{max-width:min(780px,92%);padding:12px 14px;border-radius:14px;font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.user{align-self:flex-end;background:#31274c;border:1px solid #55427f}.bubble.model{align-self:flex-start;background:#1a1a2d;border:1px solid #33324c}.bubble-label{display:block;font-size:9px;color:#aaa5c2;margin-bottom:5px}.chat-empty{margin:auto;text-align:center;color:var(--muted);font-size:12px;line-height:1.8}.chat-form{display:flex;gap:9px;padding:13px;border-top:1px solid var(--line)}.chat-form textarea{flex:1;min-height:46px;max-height:130px;resize:vertical;background:#0b0b17;color:white;border:1px solid #393652;border-radius:11px;padding:11px;font-size:12px}
+.memory-list{display:grid;gap:9px}.memory-item{display:flex;align-items:flex-start;gap:10px;justify-content:space-between;border:1px solid var(--line);background:#111120;border-radius:12px;padding:12px;font-size:11px}.memory-item span{line-height:1.6;overflow-wrap:anywhere}.learning-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.lesson{border:1px solid var(--line);background:#111120;border-radius:14px;padding:16px}.lesson h3{font-size:13px;margin:0 0 8px}.lesson p{font-size:11px;line-height:1.7;color:var(--muted);margin:0 0 12px}.lesson ul{padding-left:18px;color:#c2bfd5;font-size:10px;line-height:1.8}.lesson .btn{margin-top:5px}
+.toast{position:fixed;right:20px;bottom:20px;max-width:min(380px,calc(100vw - 40px));background:#25213a;border:1px solid #554a7d;color:#f1edff;border-radius:12px;padding:12px 15px;font-size:11px;box-shadow:0 12px 40px #0008;z-index:99}
+@media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.command-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.app{grid-template-columns:210px minmax(0,1fr)}}
+@media(max-width:740px){.app{display:block}.sidebar{position:relative;width:100%;height:auto;padding:12px;gap:12px;border-right:0;border-bottom:1px solid var(--line)}.sidebar .brand{padding:3px 4px}.nav-label,.sidebar-bottom{display:none}.nav{display:flex;overflow:auto;padding-bottom:2px}.nav button{white-space:nowrap;padding:9px 10px;font-size:10px}.nav button span{width:auto;margin-right:5px}.main{padding:19px 13px 40px}.topbar h1{font-size:19px}.two,.chat-layout{grid-template-columns:1fr}.chat-sidebar{order:2}.chat-panel{min-height:560px}.chat-messages{max-height:58vh}.learning-grid{grid-template-columns:1fr}}
+@media(max-width:450px){.grid{grid-template-columns:1fr 1fr;gap:8px}.metric{padding:13px}.metric .metric-value{font-size:23px}.command-grid{grid-template-columns:1fr}.login-card{padding:25px}.topright .status{display:none}.section-head{align-items:flex-start}.toolbar{width:100%}.toolbar input{flex:1;min-width:0}}
+</style>
+</head>
+<body>
+<section id="login" class="login-shell">
+  <form id="loginForm" class="login-card">
+    <div class="brandmark">👻</div>
+    <div class="eyebrow">PHQNTOM · PRIVATE CONSOLE</div>
+    <h1>PHANTOM AI</h1>
+    <p class="sub">Owner Control Centre and web workspace. Sign in with the dashboard password configured by the owner.</p>
+    <div class="field"><label for="password">Dashboard password</label><input id="password" type="password" autocomplete="current-password" required placeholder="Enter your private password"></div>
+    <button class="btn" style="width:100%" type="submit">Unlock dashboard →</button>
+    <div id="loginError" class="error"></div>
+    <p class="sub" style="font-size:10px;margin-top:19px">Private admin area · Made with 👻 by <b>PHQNTOM</b></p>
+  </form>
+</section>
+
+<div id="app" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand"><div class="brandmark">👻</div><div><strong>PHANTOM AI</strong><span>OWNER CONSOLE · v3.1</span></div></div>
+    <div><div class="nav-label">Workspace</div><nav class="nav">
+      <button class="active" data-nav="overview"><span>▦</span>Overview</button>
+      <button data-nav="chat"><span>✦</span>AI Chat</button>
+      <button data-nav="memories"><span>◈</span>Memories</button>
+      <button data-nav="cyber"><span>⌘</span>Cyber Lab</button>
+    </nav></div>
+    <div><div class="nav-label">Administration</div><nav class="nav">
+      <button data-nav="users"><span>♙</span>Users & access</button>
+      <button data-nav="broadcast"><span>◉</span>Broadcast</button>
+      <button data-nav="controls"><span>⚙</span>Bot controls</button>
+      <button data-nav="logs"><span>▤</span>System logs</button>
+    </nav></div>
+    <div class="sidebar-bottom">Private management interface<br><strong>Made with 👻 by PHQNTOM</strong></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div><h1 id="pageTitle">Overview</h1><p id="pageSubtitle">Live view of your PHANTOM AI system.</p></div>
+      <div class="topright"><span id="dbStatus" class="status">Connecting…</span><button id="refreshBtn" class="btn ghost small">↻ Refresh</button><button id="logoutBtn" class="btn secondary small">Sign out</button></div>
+    </header>
+
+    <section id="view-overview" class="view active">
+      <div class="grid" id="statsGrid"></div>
+      <div class="section-head"><div><h2>System health</h2><p>Runtime and database status from the active bot service.</p></div></div>
+      <div class="two">
+        <article class="card"><h3 class="panel-title">Runtime</h3><p class="panel-desc">Process-level health information.</p><div id="healthList" class="health-list"></div></article>
+        <article class="card"><h3 class="panel-title">Recent activity</h3><p class="panel-desc">Latest recorded system errors.</p><div id="overviewLogs" class="log-list"></div></article>
+      </div>
+    </section>
+
+    <section id="view-chat" class="view">
+      <div class="chat-layout">
+        <aside class="chat-sidebar"><button id="newChatBtn" class="btn secondary small" style="width:100%">＋ New conversation</button><div class="conversation-list" id="conversationList"></div></aside>
+        <div class="card chat-panel">
+          <div class="chat-toolbar"><b style="font-size:11px">PHANTOM AI workspace</b><select id="modeSelect" aria-label="AI personality"></select><button id="renameChatBtn" class="btn ghost small">Rename</button><button id="deleteChatBtn" class="btn danger small">Delete</button></div>
+          <div id="chatMessages" class="chat-messages"><div class="chat-empty">Your private PHANTOM workspace.<br>Ask a question to start a conversation.</div></div>
+          <form id="chatForm" class="chat-form"><textarea id="chatInput" placeholder="Message PHANTOM AI… (Enter to send, Shift+Enter for a new line)" required></textarea><button id="sendBtn" class="btn" type="submit">Send ↑</button></form>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-memories" class="view">
+      <article class="card"><h3 class="panel-title">Saved memories</h3><p class="panel-desc">These facts are used by your web dashboard AI conversations. They are separate from Telegram users’ memories.</p>
+        <form id="memoryForm" class="toolbar"><input id="memoryInput" placeholder="Add a fact to remember…" maxlength="300" required><button class="btn" type="submit">Save memory</button></form>
+        <div id="memoryList" class="memory-list" style="margin-top:15px"></div>
+      </article>
+    </section>
+
+    <section id="view-users" class="view">
+      <article class="card"><h3 class="panel-title">Users & access</h3><p class="panel-desc">People are added after they interact with the bot following this update. Private-chat users can receive broadcasts.</p>
+        <div class="toolbar" style="margin-bottom:13px"><input id="userSearch" placeholder="Search name, username or ID…"><span class="pill" id="userCount">0 users</span></div>
+        <div class="table-wrap"><table class="table"><thead><tr><th>User</th><th>Last seen</th><th>AI today</th><th>Daily limit</th><th>Access</th><th>Action</th></tr></thead><tbody id="userRows"></tbody></table></div>
+      </article>
+    </section>
+
+    <section id="view-broadcast" class="view">
+      <article class="card"><h3 class="panel-title">Broadcast announcement</h3><p class="panel-desc">Send a message to users who have opened a private chat with your bot. Group-only users are not included.</p>
+        <div class="notice">Broadcasts are sent from your Telegram bot to real users. Review the message and confirm before sending. Telegram may reject users who have blocked the bot.</div>
+        <form id="broadcastForm"><div class="field"><label for="broadcastMessage">Announcement</label><textarea id="broadcastMessage" class="textarea" maxlength="3000" placeholder="Write your announcement…" required></textarea></div><div class="toolbar"><span class="muted" id="broadcastEstimate">Recipients: 0 private users</span><button class="btn" type="submit">Send announcement</button></div></form><div id="broadcastResult" class="sub" style="margin-top:14px"></div>
+      </article>
+    </section>
+
+    <section id="view-controls" class="view">
+      <div class="two">
+        <article class="card"><h3 class="panel-title">Global controls</h3><p class="panel-desc">These settings are stored in the bot database and apply to Telegram users.</p>
+          <label class="toggle"><input id="maintenanceToggle" type="checkbox"><span><b>Maintenance mode</b><br><small class="muted">Temporarily pause access for non-admin users.</small></span></label>
+          <div class="field"><label for="defaultLimit">Default daily AI message limit (0 = unlimited)</label><input id="defaultLimit" class="control-input" type="number" min="0" max="5000" value="0"></div>
+          <button id="saveControlsBtn" class="btn">Save global controls</button>
+        </article>
+        <article class="card"><h3 class="panel-title">Command availability</h3><p class="panel-desc">Disabled commands remain visible in Telegram’s menu but return a temporary disabled notice.</p><div id="commandGrid" class="command-grid"></div><button id="saveCommandsBtn" class="btn secondary" style="margin-top:14px">Save command switches</button></article>
+      </div>
+    </section>
+
+    <section id="view-logs" class="view">
+      <article class="card"><div class="section-head" style="margin:0 0 14px"><div><h3 class="panel-title">System errors</h3><p class="panel-desc">Recent runtime errors, with common credential patterns redacted.</p></div><button id="refreshLogsBtn" class="btn ghost small">↻ Refresh</button></div><div id="logList" class="log-list"></div></article>
+    </section>
+
+    <section id="view-cyber" class="view">
+      <article class="card" style="margin-bottom:14px"><h3 class="panel-title">PHANTOM Cyber Lab</h3><p class="panel-desc">A defensive learning dashboard for building cybersecurity foundations. Use the material in legal practice environments and systems you own or have permission to assess.</p><span class="pill green">Learning mode · Defensive focus</span></article>
+      <div class="learning-grid" id="learningGrid">
+        <article class="lesson"><h3>01 · Networking foundations</h3><p>Understand how devices communicate and how to read basic network information.</p><ul><li>IP addresses, ports and DNS</li><li>TCP vs UDP and HTTP/HTTPS</li><li>What a firewall does</li></ul><button class="btn secondary small" data-lesson="networking">Mark completed</button></article>
+        <article class="lesson"><h3>02 · Web security basics</h3><p>Learn common web risks and the controls developers use to prevent them.</p><ul><li>Authentication and session security</li><li>Input validation and output encoding</li><li>Access control and secure headers</li></ul><button class="btn secondary small" data-lesson="web">Mark completed</button></article>
+        <article class="lesson"><h3>03 · Linux & system hardening</h3><p>Build a safe understanding of accounts, permissions, updates and logs.</p><ul><li>Least privilege and file permissions</li><li>Updates, services and backups</li><li>Audit logs and secure configuration</li></ul><button class="btn secondary small" data-lesson="linux">Mark completed</button></article>
+        <article class="lesson"><h3>04 · Secure coding</h3><p>Practice writing software that protects data and handles errors carefully.</p><ul><li>Secrets management</li><li>Dependency updates and validation</li><li>Safe database queries</li></ul><button class="btn secondary small" data-lesson="coding">Mark completed</button></article>
+        <article class="lesson"><h3>05 · Incident response</h3><p>Learn the calm, repeatable steps used to respond to security events.</p><ul><li>Identify and record the event</li><li>Contain and preserve evidence</li><li>Recover and document lessons</li></ul><button class="btn secondary small" data-lesson="incident">Mark completed</button></article>
+        <article class="lesson"><h3>06 · Privacy & threat modelling</h3><p>Think about what needs protecting, likely risks and practical safeguards.</p><ul><li>Assets, threats and attack surfaces</li><li>Strong authentication and backups</li><li>Data minimisation and privacy</li></ul><button class="btn secondary small" data-lesson="privacy">Mark completed</button></article>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const state = { data:null, view:"overview", conversationId:null, busy:false };
+const titles = {
+  overview:["Overview","Live view of your PHANTOM AI system."],
+  chat:["AI Chat","Your private browser-based PHANTOM AI workspace."],
+  memories:["Memories","Manage facts used in your web dashboard conversations."],
+  users:["Users & access","Review bot users, limits and access permissions."],
+  broadcast:["Broadcast","Send a reviewed announcement to private-chat users."],
+  controls:["Bot controls","Manage maintenance, command availability and usage limits."],
+  logs:["System logs","Inspect recent application errors and runtime events."],
+  cyber:["Cyber Lab","Defensive cybersecurity learning and progress."]
+};
+function esc(value){return String(value??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function toast(message){const el=$("#toast");el.textContent=message;el.classList.remove("hidden");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.add("hidden"),3200);}
+async function api(action,data={}){
+  const res=await fetch("/api/dashboard",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...data})});
+  let body={};try{body=await res.json();}catch{}
+  if(!res.ok||!body.ok)throw new Error(body.error||"Request failed.");
+  return body;
+}
+function showLogin(message=""){
+  $("#app").classList.add("hidden");$("#login").classList.remove("hidden");
+  $("#loginError").textContent=message;
+}
+function showApp(data){
+  state.data=data;state.conversationId=data.activeConversationId;
+  $("#login").classList.add("hidden");$("#app").classList.remove("hidden");
+  renderAll();
+}
+function navigate(view){
+  if(!titles[view])return;
+  state.view=view;
+  document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
+  $("#view-"+view).classList.add("active");
+  document.querySelectorAll("[data-nav]").forEach(x=>x.classList.toggle("active",x.dataset.nav===view));
+  $("#pageTitle").textContent=titles[view][0];$("#pageSubtitle").textContent=titles[view][1];
+}
+function renderOverview(){
+  const s=state.data.stats, sys=state.data.system;
+  const stats=[
+    ["Total users",s.totalUsers,"Seen since dashboard tracking was enabled"],
+    ["Active · 24 hours",s.active24h,"Recently active Telegram users"],
+    ["AI requests today",s.aiRequestsToday,"Current UTC day"],
+    ["Messages received",s.messages,"Tracked Telegram messages"]
+  ];
+  $("#statsGrid").innerHTML=stats.map(x=>'<article class="card metric"><div class="metric-label">'+esc(x[0])+'</div><div class="metric-value">'+Number(x[1]).toLocaleString()+'</div><div class="metric-note">'+esc(x[2])+'</div></article>').join("");
+  $("#dbStatus").textContent=sys.database.startsWith("Upstash")?"Database connected":"RAM storage";
+  $("#dbStatus").classList.toggle("offline",!sys.database.startsWith("Upstash"));
+  const rows=[
+    ["Runtime","Online"],
+    ["Node.js",sys.node],
+    ["Uptime",formatDuration(sys.uptimeSeconds)],
+    ["Process memory",sys.memoryMB+" MB RSS"],
+    ["Database",sys.database],
+    ["AI model",sys.model],
+    ["Active this week",s.active7d],
+    ["Private-chat users",s.privateUsers]
+  ];
+  $("#healthList").innerHTML=rows.map(r=>'<div class="health-row"><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>').join("");
+  $("#overviewLogs").innerHTML=state.data.errors.length?state.data.errors.slice(0,4).map(logHtml).join(""):'<div class="sub">No errors have been recorded.</div>';
+}
+function formatDuration(sec){sec=Number(sec||0);const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60);return (d?d+"d ":"")+(h+"h "+m+"m");}
+function renderChat(){
+  const list=state.data.conversations||[];
+  $("#conversationList").innerHTML=list.map(c=>'<button class="conversation '+(c.id===state.conversationId?"active":"")+'" data-conversation="'+esc(c.id)+'" title="'+esc(c.title)+'">'+esc(c.title||"New chat")+'</button>').join("");
+  $("#modeSelect").innerHTML=state.data.modes.map(m=>'<option value="'+esc(m.key)+'" '+(m.key===state.data.profile.mode?"selected":"")+'>'+esc(m.label)+'</option>').join("");
+  const history=state.data.history||[];
+  $("#chatMessages").innerHTML=history.length?history.map(item=>'<div class="bubble '+(item.role==="user"?"user":"model")+'"><span class="bubble-label">'+(item.role==="user"?"YOU":"PHANTOM AI")+'</span>'+esc(item.text)+'</div>').join(""):'<div class="chat-empty">Your private PHANTOM workspace.<br>Ask a question to start a conversation.</div>';
+  $("#chatMessages").scrollTop=$("#chatMessages").scrollHeight;
+}
+function renderMemories(){
+  const facts=state.data.profile.facts||[];
+  $("#memoryList").innerHTML=facts.length?facts.map((fact,i)=>'<div class="memory-item"><span><b>#'+(i+1)+'</b> · '+esc(fact)+'</span><button class="btn danger small" data-forget="'+i+'">Forget</button></div>').join(""):'<div class="sub">No saved memories yet. Add one above.</div>';
+}
+function renderUsers(){
+  const users=state.data.users||[];
+  $("#userCount").textContent=users.length+" listed";
+  $("#broadcastEstimate").textContent="Recipients: "+state.data.stats.privateUsers+" private users";
+  const q=($("#userSearch").value||"").toLowerCase();
+  const filtered=users.filter(u=>(String(u.id)+" "+(u.firstName||"")+" "+(u.username||"")).toLowerCase().includes(q));
+  $("#userRows").innerHTML=filtered.length?filtered.map(u=>{
+    const label=(u.firstName||"Telegram user")+(u.username?" @"+u.username:"");
+    const limit=u.dailyLimit===null||u.dailyLimit===undefined?"":u.dailyLimit;
+    return '<tr><td><b>'+esc(label)+'</b><br><small class="muted">ID '+esc(u.id)+'</small></td><td>'+esc(timeAgo(u.lastSeen))+'</td><td>'+Number(u.usedToday||0)+'</td><td><div class="inline-actions"><input type="number" min="0" max="5000" data-limit="'+esc(u.id)+'" value="'+esc(limit)+'" placeholder="Default"><span class="muted">0 = ∞</span></div></td><td><span class="pill '+(u.blocked?"red":"green")+'">'+(u.blocked?"Blocked":"Allowed")+'</span></td><td><div class="inline-actions"><button class="btn '+(u.blocked?"success":"danger")+' small" data-block="'+esc(u.id)+'" data-current="'+(u.blocked?"1":"0")+'">'+(u.blocked?"Unblock":"Block")+'</button><button class="btn secondary small" data-save-user="'+esc(u.id)+'">Save</button></div></td></tr>';
+  }).join(""):'<tr><td colspan="6" class="muted">No matching users found.</td></tr>';
+}
+function timeAgo(ts){const diff=Math.max(0,Date.now()-Number(ts||0));if(!ts)return"—";if(diff<60000)return"just now";if(diff<3600000)return Math.floor(diff/60000)+"m ago";if(diff<86400000)return Math.floor(diff/3600000)+"h ago";return Math.floor(diff/86400000)+"d ago";}
+function logHtml(log){return '<div class="log-item"><div class="log-meta"><span>'+esc(log.source||"runtime")+'</span><span>'+esc(new Date(log.at).toLocaleString())+'</span></div><p>'+esc(log.message||"Unknown error")+'</p></div>';}
+function renderControls(){
+  const s=state.data.settings;
+  $("#maintenanceToggle").checked=Boolean(s.maintenance);
+  $("#defaultLimit").value=Number(s.defaultDailyLimit||0);
+  const disabled=new Set(s.disabledCommands||[]);
+  $("#commandGrid").innerHTML=state.data.commands.map(c=>'<label class="command-item"><input type="checkbox" data-command="'+esc(c.command)+'" '+(disabled.has(c.command)?"checked":"")+'><span><b>/'+esc(c.command)+'</b><br><span class="muted">'+esc(c.description)+'</span></span></label>').join("");
+}
+function renderLogs(){
+  $("#logList").innerHTML=state.data.errors.length?state.data.errors.map(logHtml).join(""):'<div class="sub">No errors recorded. Nice and quiet.</div>';
+}
+function renderCyber(){
+  const done=new Set(JSON.parse(localStorage.getItem("phantomCyberDone")||"[]"));
+  document.querySelectorAll("[data-lesson]").forEach(btn=>{const yes=done.has(btn.dataset.lesson);btn.textContent=yes?"✓ Completed · undo":"Mark completed";btn.classList.toggle("success",yes);});
+}
+function renderAll(){renderOverview();renderChat();renderMemories();renderUsers();renderControls();renderLogs();renderCyber();}
+async function refresh(){const result=await api("bootstrap",{conversationId:state.conversationId});state.data=result.data;state.conversationId=result.data.activeConversationId;renderAll();}
+async function loadConversation(id){const result=await api("selectConversation",{conversationId:id});state.conversationId=id;state.data.history=result.history;state.data.activeConversationId=id;renderChat();renderUsers();}
+function setBusy(value){state.busy=value;$("#sendBtn").disabled=value;$("#sendBtn").textContent=value?"Thinking…":"Send ↑";}
+document.querySelectorAll("[data-nav]").forEach(btn=>btn.addEventListener("click",()=>navigate(btn.dataset.nav)));
+$("#loginForm").addEventListener("submit",async e=>{e.preventDefault();$("#loginError").textContent="";const button=e.submitter;button.disabled=true;try{await api("login",{password:$("#password").value});await refresh();showApp(state.data);}catch(err){$("#loginError").textContent=err.message;}finally{button.disabled=false;}});
+$("#logoutBtn").addEventListener("click",async()=>{try{await api("logout");}catch{}state.data=null;showLogin("You have signed out.");});
+$("#refreshBtn").addEventListener("click",async()=>{try{await refresh();toast("Dashboard refreshed.");}catch(err){toast(err.message);}});
+$("#newChatBtn").addEventListener("click",async()=>{try{const r=await api("newConversation");state.conversationId=r.conversationId;await refresh();navigate("chat");}catch(err){toast(err.message);}});
+$("#conversationList").addEventListener("click",async e=>{const b=e.target.closest("[data-conversation]");if(!b)return;try{await loadConversation(b.dataset.conversation);renderChat();}catch(err){toast(err.message);}});
+$("#deleteChatBtn").addEventListener("click",async()=>{if(!confirm("Delete this conversation and its history?"))return;try{const r=await api("deleteConversation",{conversationId:state.conversationId});state.conversationId=r.activeConversationId;await refresh();toast("Conversation deleted.");}catch(err){toast(err.message);}});
+$("#renameChatBtn").addEventListener("click",async()=>{const title=prompt("Conversation name:");if(!title)return;try{await api("renameConversation",{conversationId:state.conversationId,title});await refresh();toast("Conversation renamed.");}catch(err){toast(err.message);}});
+$("#modeSelect").addEventListener("change",async()=>{try{await api("setMode",{mode:$("#modeSelect").value});await refresh();toast("AI personality updated.");}catch(err){toast(err.message);}});
+$("#chatForm").addEventListener("submit",async e=>{e.preventDefault();if(state.busy)return;const input=$("#chatInput"),message=input.value.trim();if(!message)return;input.value="";setBusy(true);try{await api("chat",{message,conversationId:state.conversationId});await refresh();}catch(err){toast(err.message);input.value=message;}finally{setBusy(false);}});
+$("#chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#chatForm").requestSubmit();}});
+$("#memoryForm").addEventListener("submit",async e=>{e.preventDefault();const fact=$("#memoryInput").value.trim();if(!fact)return;try{await api("addMemory",{fact});$("#memoryInput").value="";await refresh();toast("Memory saved.");}catch(err){toast(err.message);}});
+$("#memoryList").addEventListener("click",async e=>{const b=e.target.closest("[data-forget]");if(!b)return;if(!confirm("Forget this saved fact?"))return;try{await api("deleteMemory",{index:Number(b.dataset.forget)});await refresh();toast("Memory deleted.");}catch(err){toast(err.message);}});
+$("#userSearch").addEventListener("input",renderUsers);
+$("#userRows").addEventListener("click",async e=>{
+  const block=e.target.closest("[data-block]");
+  const save=e.target.closest("[data-save-user]");
+  const button=block||save;if(!button)return;
+  const id=button.dataset.block||button.dataset.saveUser;
+  const row=button.closest("tr");
+  const input=row.querySelector('[data-limit="'+CSS.escape(id)+'"]');
+  const isBlocked=block?block.dataset.current!=="1":row.querySelector("[data-block]").dataset.current==="1";
+  const dailyLimit=input.value.trim()===""?null:Number(input.value);
+  if(dailyLimit!==null&&(!Number.isInteger(dailyLimit)||dailyLimit<0||dailyLimit>5000)){toast("Daily limit must be 0–5000 or blank.");return;}
+  try{await api("updateUser",{userId:id,blocked:isBlocked,dailyLimit});await refresh();toast("User settings saved.");}catch(err){toast(err.message);}
+});
+$("#broadcastForm").addEventListener("submit",async e=>{e.preventDefault();const message=$("#broadcastMessage").value.trim();if(!message)return;if(!confirm("Send this announcement to "+state.data.stats.privateUsers+" private-chat users?"))return;const b=e.submitter;b.disabled=true;b.textContent="Sending…";try{const r=await api("broadcast",{message});$("#broadcastResult").textContent="Delivered: "+r.delivered+" · Failed: "+r.failed+" · Skipped: "+r.skipped;toast("Broadcast finished.");}catch(err){$("#broadcastResult").textContent=err.message;}finally{b.disabled=false;b.textContent="Send announcement";}});
+$("#saveControlsBtn").addEventListener("click",async()=>{try{const disabled=[...document.querySelectorAll("[data-command]:checked")].map(x=>x.dataset.command);const r=await api("saveSettings",{maintenance:$("#maintenanceToggle").checked,defaultDailyLimit:Number($("#defaultLimit").value),disabledCommands:disabled});state.data.settings=r.settings;renderControls();toast("Global controls saved.");}catch(err){toast(err.message);}});
+$("#saveCommandsBtn").addEventListener("click",async()=>{try{const disabled=[...document.querySelectorAll("[data-command]:checked")].map(x=>x.dataset.command);const r=await api("saveSettings",{maintenance:$("#maintenanceToggle").checked,defaultDailyLimit:Number($("#defaultLimit").value),disabledCommands:disabled});state.data.settings=r.settings;toast("Command switches saved.");}catch(err){toast(err.message);}});
+$("#refreshLogsBtn").addEventListener("click",async()=>{try{await refresh();toast("Logs refreshed.");}catch(err){toast(err.message);}});
+$("#learningGrid").addEventListener("click",e=>{const b=e.target.closest("[data-lesson]");if(!b)return;const done=new Set(JSON.parse(localStorage.getItem("phantomCyberDone")||"[]"));done.has(b.dataset.lesson)?done.delete(b.dataset.lesson):done.add(b.dataset.lesson);localStorage.setItem("phantomCyberDone",JSON.stringify([...done]));renderCyber();});
+async function init(){try{const r=await api("bootstrap");showApp(r.data);}catch(err){showLogin(err.message==="Please sign in to the dashboard."?"":err.message);}}
+init();
+</script>
+</body>
+</html>

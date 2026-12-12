@@ -21,6 +21,12 @@ services:
         sync: false
       - key: WEBHOOK_SECRET
         generateValue: true
+      - key: DASHBOARD_PASSWORD
+        sync: false
+      - key: DASHBOARD_SESSION_SECRET
+        sync: false
+      - key: DASHBOARD_ADMIN_TELEGRAM_IDS
+        sync: false
       - key: GEMINI_MODEL
         value: gemini-3.5-flash
       - key: GEMINI_FALLBACK_MODEL

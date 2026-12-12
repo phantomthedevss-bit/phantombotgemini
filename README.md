@@ -1,8 +1,10 @@
-# 👻 PHANTOM AI v2.3 — Telegram assistant powered by Gemini
+# 👻 PHANTOM AI v3.0 — Telegram assistant powered by Gemini
 
 One codebase, deployable on **Vercel** and/or **Render**.
 
 **Built and maintained by PHQNTOM.**
+
+> v3.0 is a major feature release: direct live-data commands, a utilities toolbox, local security checks, Telegram polls, account backups, safer calculator parsing, and three new AI personalities.
 
 ## What it does
 
@@ -10,6 +12,10 @@ One codebase, deployable on **Vercel** and/or **Render**.
 - 💬 Chat with memory that **survives restarts** (needs the free database)
 - 🖼 Photos · 🎤 incoming voice notes · 📄 PDFs and .txt files · 🔗 links (it reads the page)
 - 🎙️ `/speak` converts text or a replied-to message into a WAV voice file with selectable voices
+- 🧰 `/tools` opens the v3.0 toolbox; weather, news, crypto prices, currency conversion, calculator and Wikipedia have direct commands
+- 🛡️ Local URL warning checks, SHA-256 fingerprints, UUID generation and text statistics
+- 📊 Native Telegram polls, runtime status, private JSON data export and privacy information
+- 🎭 New personalities: study partner, research analyst and defensive security tutor
 - 🎭 Personalities: assistant, coder, teacher, concise, naija buddy, life coach, creative writer, **plus your own** (`/persona`)
 
 **It can DO things** (function calling: just ask in plain words)
@@ -39,7 +45,7 @@ Magic 8-ball · a personal scoreboard across all of them.
 - `/menu` opens a button menu
 - Under every answer: 🔄 Regenerate · ✂️ Shorter · 🧹 New chat
 
-> **No new required environment variables or database changes are needed for v2.3.** Voice generation uses the existing `GEMINI_API_KEY`; `GEMINI_TTS_MODEL` and `GEMINI_TTS_VOICE` are optional overrides. Games, notes, expenses and
+> **No new required environment variables or database changes are needed for v3.0.** Voice generation uses the existing `GEMINI_API_KEY`; `GEMINI_TTS_MODEL` and `GEMINI_TTS_VOICE` are optional overrides. Games, notes, expenses and
 > habits work even without Upstash connected (they just won't survive a restart). Price alerts,
 > page watching and scheduled AI messages need Upstash, same as reminders already did.
 
@@ -66,6 +72,14 @@ Magic 8-ball · a personal scoreboard across all of them.
 | `/translate` · `/summarize` · `/fix` | One-off helpers (also work on a replied message) |
 | `/speak <text>` | Create a WAV voice file; reply to a message with `/speak`, or use `Puck \| text` |
 | `/about` | Show bot version and PHQNTOM creator credit |
+| `/tools` | Open the PHANTOM toolbox |
+| `/weather <city>` · `/news [topic]` | Direct weather forecast and live headlines |
+| `/price <asset>` · `/convert <amount> USD NGN` | Direct crypto/currency quote and money conversion |
+| `/calc <expression>` · `/wiki <topic>` · `/search <query>` | Safe calculator, Wikipedia summary and optional Tavily search |
+| `/urlcheck <url>` · `/hash <text>` · `/uuid` · `/textstats <text>` | Local URL heuristics, SHA-256, UUID and writing statistics |
+| `/poll question \| option A \| option B` | Create a native Telegram poll |
+| `/status` · `/export` · `/privacy` | Runtime health, private personal-data backup and privacy guide |
+| `/budget <amount>` · `/currency <NGN or ₦>` | Set an expense budget and display currency |
 | `/reset` | Fresh chat (saved facts are kept) |
 | `/me` | Your settings, and whether the database is connected |
 | `/id` | Your Telegram user ID |
@@ -255,8 +269,14 @@ On Render, pushing to GitHub redeploys it and it re-registers its own webhook.
 
 ---
 
+## Tests
+
+Run `npm test` to execute local utility tests. Run `npm run check` to syntax-check the server, bot, AI, tools and voice modules before deploying.
+
 ## Notes
 
+- `/urlcheck` is a static heuristic checker only. It does not open, scan or certify a website.
+- `/export` is private-chat only and includes your profile, saved records and private conversation history. It excludes group histories and server credentials.
 - **Privacy:** chat history and saved facts are stored in *your* Upstash database. Group conversation history is now separated per user, so group members do not share the same AI context. On the Gemini free tier, Google may use prompts to improve its products, so avoid sending secrets.
 - **Link reading:** the bot refuses addresses on private networks (localhost, 10.x, 192.168.x and similar). Use `ALLOWED_USER_IDS` so only you can ask it to open links.
 - **Data sources (all free, no key):** Open-Meteo (weather), Google News RSS (headlines, an unofficial feed that may change), CoinGecko (crypto, rate-limited), Wikipedia, and exchange rates by [Exchange Rate API](https://www.exchangerate-api.com), whose free endpoint asks for this attribution.

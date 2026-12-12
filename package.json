@@ -1,13 +1,15 @@
 {
   "name": "phantom-ai-bot",
-  "version": "2.3.0",
-  "description": "PHANTOM AI - Telegram assistant powered by Google Gemini, built by PHQNTOM. Runs on Render and Vercel.",
+  "version": "3.0.0",
+  "description": "PHANTOM AI v3.0 - Gemini Telegram assistant with utilities, privacy controls and games. Built by PHQNTOM.",
   "private": true,
   "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --env-file=.env server.js"
+    "dev": "node --env-file=.env server.js",
+    "test": "node --test",
+    "check": "node --check server.js && node --check src/bot.js && node --check src/ai.js && node --check src/tools.js && node --check src/voice.js"
   },
   "engines": {
     "node": "22.x"

@@ -2,7 +2,7 @@
 // Each tool = a declaration (what Gemini sees) + a run() function (what we execute).
 // All the data tools use free APIs that need no key.
 import { Type } from "@google/genai";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { parseLocalDateTime, formatLocal, isValidTimeZone, REPEAT_LABELS, REPEATS, localDateKey } from "./timeutil.js";
 import {
   addNote, searchNotes, deleteNote,
@@ -163,17 +163,20 @@ export async function readUrl(rawUrl) {
 /* --------------------------------- calculator ------------------------------- */
 
 export function calculate(expression) {
-  const e = String(expression)
-    .replace(/\s+/g, "")
-    .replace(/[×x]/g, "*")
-    .replace(/÷/g, "/")
-    .replace(/\^/g, "**")
-    .replace(/,/g, "")
-    .replace(/(\d+(?:\.\d+)?)%of(\d+(?:\.\d+)?)/gi, "($1/100*$2)"); // "15% of 2000"
-  if (!/^[0-9+\-*/%().]+$/.test(e)) throw new Error("Only numbers and + - * / % ^ ( ) are allowed.");
-  const value = Function(`"use strict"; return (${e});`)();
-  if (typeof value !== "number" || !Number.isFinite(value)) throw new Error("That doesn't give a finite number.");
-  return value;
+  const source=String(expression??"").replace(/,/g,"").replace(/[×x]/gi,"*").replace(/÷/g,"/")
+    .replace(/(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)/gi,"($1/100*$2)").replace(/\s+/g,"");
+  if(!source||source.length>160)throw new Error("Enter a calculation under 160 characters.");
+  const tokens=source.match(/\d+(?:\.\d+)?|[()+\-*/%^]/g)??[];
+  if(tokens.join("")!==source||tokens.length>100)throw new Error("Use numbers, brackets and + - * / % ^ only.");
+  let pos=0;const peek=()=>tokens[pos],take=()=>tokens[pos++];
+  const checked=v=>{if(!Number.isFinite(v)||Math.abs(v)>1e100)throw new Error("That calculation is outside the supported number range.");return v;};
+  function primary(){const t=take();if(t==="("){const v=addition();if(take()!==")")throw new Error("There is a missing closing bracket.");return v;}
+    if(!t||!/^\d+(?:\.\d+)?$/.test(t))throw new Error("A number or opening bracket was expected.");return Number(t);}
+  function power(){let v=primary();if(peek()==="^"){take();const e=unary();if(Math.abs(e)>100)throw new Error("The exponent must be between -100 and 100.");v=checked(v**e);}return v;}
+  function unary(){if(peek()==="+"){take();return unary();}if(peek()==="-"){take();return -unary();}return power();}
+  function multiply(){let v=unary();while(["*","/","%"].includes(peek())){const op=take(),r=unary();if((op==="/"||op==="%")&&r===0)throw new Error("Division by zero is not allowed.");v=checked(op==="*"?v*r:op==="/"?v/r:v%r);}return v;}
+  function addition(){let v=multiply();while(peek()==="+"||peek()==="-"){const op=take(),r=multiply();v=checked(op==="+"?v+r:v-r);}return v;}
+  const value=addition();if(pos!==tokens.length)throw new Error("There is an unexpected operator or bracket.");return checked(value);
 }
 
 /* --------------------------------- crypto ids ------------------------------- */
@@ -213,6 +216,54 @@ export async function getAssetPrice(asset) {
   const data = await getJson(`https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(id)}&vs_currencies=${cur}`);
   if (data[id]?.[cur] === undefined) throw new Error(`I couldn't find a price for "${asset}" (try the full coin name).`);
   return { price: data[id][cur], label: left.toUpperCase().length <= 5 ? left.toUpperCase() : id, unit: cur.toUpperCase() };
+}
+
+/** Live conversion helpers shared by slash commands and Gemini tools. */
+export async function convertCurrency(amount,from,to){
+  const value=Number(amount),f=String(from??"").toUpperCase(),t=String(to??"").toUpperCase();
+  if(!Number.isFinite(value)||value<=0)throw new Error("Enter a positive amount.");
+  if(!/^[A-Z]{3}$/.test(f)||!/^[A-Z]{3}$/.test(t))throw new Error("Use three-letter currency codes such as USD and NGN.");
+  const data=await getJson(`https://open.er-api.com/v6/latest/${encodeURIComponent(f)}`);
+  const rate=data.rates?.[t];if(data.result!=="success"||!rate)throw new Error(`I don't have a rate for ${f} to ${t}.`);
+  return {amount:value,from:f,to:t,rate,result:value*rate,rates_updated:data.time_last_update_utc};
+}
+export async function lookupWikipedia(topic){
+  const q=String(topic??"").trim();if(!q)throw new Error("Enter a topic to look up.");
+  const found=await getJson(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(q)}&limit=1&namespace=0&format=json`);
+  const title=found?.[1]?.[0];if(!title)throw new Error(`Wikipedia has nothing for "${q}".`);
+  const data=await getJson(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g,"_"))}`);
+  return {title:data.title,summary:data.extract,url:data.content_urls?.desktop?.page};
+}
+export async function searchWeb(query){
+  if(!process.env.TAVILY_API_KEY)throw new Error("Live search needs the optional TAVILY_API_KEY setting.");
+  const q=String(query??"").trim();if(!q)throw new Error("Enter a search query.");
+  const data=await getJson("https://api.tavily.com/search",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${process.env.TAVILY_API_KEY}`},body:JSON.stringify({query:q,max_results:5,include_answer:true})});
+  return {answer:data.answer,results:(data.results??[]).map(x=>({title:x.title,url:x.url,snippet:String(x.content??"").slice(0,400)}))};
+}
+export function sha256(value){return createHash("sha256").update(String(value),"utf8").digest("hex");}
+export function createUuid(){return randomUUID();}
+export function textStats(value){
+  const text=String(value??""),words=text.match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu)??[];
+  const sentences=text.trim()?(text.trim().match(/[.!?]+(?=\s|$)/g)??[]).length||1:0;
+  return {characters:Array.from(text).length,charactersNoSpaces:Array.from(text.replace(/\s/gu,"")).length,words:words.length,sentences,paragraphs:text.trim()?text.trim().split(/\n\s*\n/u).length:0,readingMinutes:Math.max(1,Math.ceil(words.length/200))};
+}
+/** Static URL heuristics only: this checker never visits or probes the destination. */
+export function inspectUrl(input){
+  const raw=String(input??"").trim();if(!raw)throw new Error("Enter a URL to inspect.");if(raw.length>2048)throw new Error("That URL is too long.");
+  let url;try{url=new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)?raw:"https://"+raw);}catch{throw new Error("That is not a valid URL.");}
+  const findings=[],host=url.hostname.toLowerCase().replace(/\.$/u,""),add=(level,text)=>findings.push({level,text});
+  if(!["http:","https:"].includes(url.protocol))add("high","This link does not use HTTP or HTTPS.");else if(url.protocol==="http:")add("medium","The link uses HTTP, so the connection is not encrypted.");
+  if(url.username||url.password)add("high","The URL contains embedded username or password information.");
+  if(!host||host==="localhost"||host.endsWith(".local"))add("high","The hostname looks local rather than like a public website.");
+  if(/^(?:\d{1,3}\.){3}\d{1,3}$/u.test(host)||/^\[[0-9a-f:]+\]$/iu.test(host))add("medium","The link uses a raw IP address instead of a domain name.");
+  if(host.split(".").some(x=>x.startsWith("xn--")))add("medium","The domain contains a punycode label. Check for look-alike characters.");
+  if(new Set(["bit.ly","tinyurl.com","t.co","is.gd","cutt.ly","rb.gy","shorturl.at"]).has(host))add("medium","This is a link-shortening service, so the final destination is hidden.");
+  if(url.port&&!["80","443"].includes(url.port))add("medium","The URL uses a non-standard web port.");
+  if(url.href.length>500||url.search.length>250)add("low","The link has an unusually long address or query string.");
+  if(/%(?:00|0d|0a)/iu.test(url.href))add("medium","The URL contains encoded control characters.");
+  if(host.includes("..")||host.startsWith("-")||host.endsWith("-"))add("medium","The hostname has an unusual format.");
+  const score=findings.reduce((n,x)=>n+({high:3,medium:2,low:1}[x.level]),0);
+  return {url:url.href,hostname:host,risk:score>=4?"high":score>=2?"medium":"low",findings,note:"Static checks only. PHANTOM did not open the link, verify ownership, or scan its contents."};
 }
 
 /* ---------------------------------- helpers --------------------------------- */
@@ -313,14 +364,7 @@ const TOOLS = {
         ["amount", "from", "to"],
       ),
     },
-    run: async ({ amount, from, to }) => {
-      const f = String(from).toUpperCase();
-      const t = String(to).toUpperCase();
-      const data = await getJson(`https://open.er-api.com/v6/latest/${encodeURIComponent(f)}`);
-      const rate = data.rates?.[t];
-      if (data.result !== "success" || !rate) throw new Error(`I don't have a rate for ${f} to ${t}.`);
-      return { amount, from: f, to: t, rate, result: amount * rate, rates_updated: data.time_last_update_utc };
-    },
+    run: async ({ amount, from, to }) => convertCurrency(amount, from, to),
   },
 
   wikipedia: {
@@ -329,17 +373,7 @@ const TOOLS = {
       description: "Look up a short, reliable summary of a person, place, concept or event on Wikipedia.",
       parameters: obj({ topic: str("What to look up") }, ["topic"]),
     },
-    run: async ({ topic }) => {
-      const s = await getJson(
-        `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(topic)}&limit=1&namespace=0&format=json`,
-      );
-      const title = s?.[1]?.[0];
-      if (!title) throw new Error(`Wikipedia has nothing for "${topic}".`);
-      const sum = await getJson(
-        `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`,
-      );
-      return { title: sum.title, summary: sum.extract, url: sum.content_urls?.desktop?.page };
-    },
+    run: async ({ topic }) => lookupWikipedia(topic),
   },
 
   calculator: {
@@ -382,17 +416,7 @@ const TOOLS = {
       description: "Search the live web for up-to-date information and get an answer plus sources.",
       parameters: obj({ query: str("Search query") }, ["query"]),
     },
-    run: async ({ query }) => {
-      const data = await getJson("https://api.tavily.com/search", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.TAVILY_API_KEY}` },
-        body: JSON.stringify({ query, max_results: 5, include_answer: true }),
-      });
-      return {
-        answer: data.answer,
-        results: (data.results ?? []).map((r) => ({ title: r.title, url: r.url, snippet: String(r.content ?? "").slice(0, 400) })),
-      };
-    },
+    run: async ({ query }) => searchWeb(query),
   },
 
   /* ------------------------------ about the user ------------------------------ */

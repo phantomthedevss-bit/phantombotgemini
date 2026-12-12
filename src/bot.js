@@ -3,6 +3,7 @@ import { Bot, InlineKeyboard, InputFile } from "grammy";
 import { chat, regenerate, oneShot, MODES, resolvePersona, friendlyError, conversationKey } from "./ai.js";
 import { createStore } from "./store.js";
 import { generateSpeech, SPEAK_VOICES, isSupportedVoice, friendlySpeechError } from "./voice.js";
+import { fetchWeather, fetchNews, getAssetPrice, calculate, convertCurrency, lookupWikipedia, searchWeb, sha256, createUuid, textStats, inspectUrl } from "./tools.js";
 import { replyLong, sendLongTo } from "./format.js";
 import { buildBriefing } from "./scheduler.js";
 import { isValidTimeZone, formatLocal, parseHHMM, REPEAT_LABELS } from "./timeutil.js";
@@ -44,6 +45,24 @@ export const COMMANDS = [
   { command: "fix", description: "Fix grammar and spelling" },
   { command: "speak", description: "Turn text into a Gemini voice file" },
   { command: "about", description: "About PHANTOM AI and its creator" },
+  { command: "tools", description: "Open the PHANTOM utilities toolbox" },
+  { command: "weather", description: "Get live weather for a city" },
+  { command: "news", description: "Get live headlines or topic news" },
+  { command: "price", description: "Get a crypto price or currency pair" },
+  { command: "convert", description: "Convert money between currencies" },
+  { command: "calc", description: "Calculate a maths expression" },
+  { command: "wiki", description: "Look up a Wikipedia topic" },
+  { command: "search", description: "Search the live web (Tavily key)" },
+  { command: "urlcheck", description: "Inspect a URL for common warning signs" },
+  { command: "hash", description: "Create a SHA-256 text fingerprint" },
+  { command: "uuid", description: "Generate a random UUID" },
+  { command: "textstats", description: "Count words, characters and reading time" },
+  { command: "poll", description: "Create a Telegram poll using | separators" },
+  { command: "status", description: "Show bot runtime and storage status" },
+  { command: "export", description: "Export your personal bot data privately" },
+  { command: "privacy", description: "Explain what PHANTOM stores" },
+  { command: "budget", description: "Set or view your monthly budget" },
+  { command: "currency", description: "Set your expense display currency" },
   { command: "reset", description: "Start a fresh chat" },
   { command: "time", description: "/time Asia/Tokyo" },
   { command: "me", description: "Your profile & settings" },
@@ -95,6 +114,12 @@ Commands
 /timezone <Area/City> — needed for reminders & briefing
 /translate <language> <text> · /summarize · /fix
 /speak <text> — create a WAV voice file (reply to a message also works)
+/tools — live data + utilities toolbox
+/weather <city> · /news [topic] · /price <asset> · /convert <amount> USD NGN
+/calc <expression> · /wiki <topic> · /search <query> (optional Tavily key)
+/urlcheck <url> · /hash <text> · /uuid · /textstats <text>
+/poll question | option A | option B · /status · /export · /privacy
+/budget <amount> · /currency <NGN or ₦>
 /reset — fresh chat · /me — your settings · /id
 
 In groups, mention me (@username) or reply to one of my messages.`;
@@ -210,12 +235,18 @@ export function createBot(token) {
       [["🌅 Daily briefing", "menu:brief"], ["🎮 Games", "menu:games"]],
       [["📝 Notes", "menu:notes"], ["💰 Expenses", "menu:exp"]],
       [["🔁 Habits", "menu:habits"], ["🔔 Alerts", "menu:alerts"]],
-      [["👀 Page watches", "menu:watching"], ["🧹 New chat", "ai:reset"]],
+      [["👀 Page watches", "menu:watching"], ["🧰 Toolbox", "menu:tools"]],
+      [["🧹 New chat", "ai:reset"]],
       [["❓ Help", "menu:help"]],
     ]),
   });
 
   const viewHelp = () => ({ text: HELP, kb: kb([BACK]) });
+
+  const viewTools = () => ({
+    text: "🧰 *PHANTOM TOOLBOX — v3.0*\n\n🌦 Live data\n/weather Lagos · /news technology · /price btc · /convert 250 USD NGN\n\n🧠 Knowledge & maths\n/wiki Ada Lovelace · /search latest AI news · /calc (15% of 2000)\n\n🛡️ Safe utilities\n/urlcheck example.com · /hash text · /uuid · /textstats your text\n\n📊 Telegram & account\n/poll Question? | Option A | Option B · /status · /export · /privacy\n\nPersonal settings\n/budget 50000 · /currency NGN",
+    kb: kb([BACK]),
+  });
 
   async function viewMode(userId) {
     const p = await store.getProfile(userId);
@@ -376,15 +407,15 @@ export function createBot(token) {
   bot.command("start", (ctx) =>
     ctx.reply(
       `👻 Hey ${ctx.from?.first_name ?? "there"}! I'm PHANTOM AI, powered by Google Gemini.\n\n` +
-        `Ask me anything, send a photo, a voice note or a PDF. I can also check the weather, news and prices, ` +
-        `set reminders, remember things about you and send you a daily briefing.\n\n` +
+        `Ask me anything, send a photo, a voice note or a PDF. I can also check weather, news and prices, create polls, ` +
+        `set reminders, remember things about you, export your data and use the new /tools toolbox.\n\n` +
         `Tap /menu for buttons or /help for everything I can do.\n` +
         `First, set your time zone (for reminders): /timezone Europe/London`,
     ),
   );
 
   bot.command("help", (ctx) => ctx.reply(HELP));
-  bot.command("about", (ctx) => ctx.reply("👻 PHANTOM AI v2.3.0\nPowered by Google Gemini.\nBuilt and maintained by PHQNTOM.\n\nUse /help to see every command."));
+  bot.command("about", (ctx) => ctx.reply("👻 PHANTOM AI v3.0.0\nPowered by Google Gemini.\nBuilt and maintained by PHQNTOM.\n\nUse /tools for the expanded utilities toolbox and /help for every command."));
   bot.command("menu", (ctx) => ctx.reply(viewMain().text, { reply_markup: viewMain().kb }));
 
   bot.command("id", (ctx) => ctx.reply(`🪪 Your user ID: ${ctx.from?.id}\n💬 This chat ID: ${ctx.chat.id}`));
@@ -417,6 +448,99 @@ export function createBot(token) {
         `🌅 Briefing: ${b.on ? `on at ${String(b.h).padStart(2, "0")}:${String(b.mi).padStart(2, "0")}` : "off"}\n` +
         `💾 Storage: ${store.persistent ? "permanent (Upstash) ✅" : "temporary, RAM only ⚠️ (connect Upstash)"}`,
     );
+  });
+
+  /* -------------------------- PHANTOM v3.0 toolbox -------------------------- */
+  bot.command("tools",async ctx=>{const v=viewTools();return ctx.reply(v.text,{reply_markup:v.kb,parse_mode:"Markdown"});});
+  bot.command("weather",async ctx=>{
+    const city=ctx.match.trim();if(!city)return ctx.reply("Usage: /weather Lagos");
+    try{const d=await fetchWeather(city),c=d.now,days=d.forecast.slice(0,3).map(x=>x.date+": "+x.conditions+", "+x.min_c+"–"+x.max_c+"°C, rain "+x.rain_chance_percent+"%");
+      return ctx.reply("🌦 WEATHER — "+d.place+"\n\nNow: "+c.conditions+"\nTemperature: "+c.temperature_c+"°C (feels like "+c.feels_like_c+"°C)\nHumidity: "+c.humidity_percent+"% · Wind: "+c.wind_kmh+" km/h\n\n3-day outlook\n"+days.join("\n"));
+    }catch(e){return ctx.reply("⚠️ Weather lookup failed: "+e.message);}
+  });
+  bot.command("news",async ctx=>{
+    const topic=ctx.match.trim();try{const items=await fetchNews(topic||null,5);if(!items.length)return ctx.reply("📰 No headlines came back.");
+      return ctx.reply("📰 "+(topic?"NEWS — "+topic:"TOP HEADLINES")+"\n\n"+items.map((x,i)=>(i+1)+". "+x.title+(x.source?" — "+x.source:"")+(x.link?"\n"+x.link:"")).join("\n\n"));
+    }catch(e){return ctx.reply("⚠️ News lookup failed: "+e.message);}
+  });
+  bot.command("price",async ctx=>{
+    const asset=ctx.match.trim();if(!asset)return ctx.reply("Usage: /price btc, /price ethereum/ngn or /price usd/ngn");
+    try{const d=await getAssetPrice(asset);return ctx.reply("💹 "+d.label+": "+Number(d.price).toLocaleString("en-US",{maximumFractionDigits:8})+(d.unit?" "+d.unit:"")+"\nSource: CoinGecko / ExchangeRate API. Live quote; not investment advice.");}
+    catch(e){return ctx.reply("⚠️ Price lookup failed: "+e.message);}
+  });
+  bot.command("convert",async ctx=>{
+    const m=ctx.match.trim().match(/^(.+?)\s+([a-z]{3})\s+(?:to\s+)?([a-z]{3})$/i);
+    if(!m)return ctx.reply("Usage: /convert 250 USD NGN (also accepts 5k or 1.5m)");
+    const amount=parseAmount(m[1]);if(!amount)return ctx.reply("Enter a valid positive amount.");
+    try{const d=await convertCurrency(amount,m[2],m[3]);return ctx.reply("💱 "+d.amount.toLocaleString("en-US")+" "+d.from+" = "+d.result.toLocaleString("en-US",{maximumFractionDigits:4})+" "+d.to+"\nRate: 1 "+d.from+" = "+d.rate+" "+d.to+(d.rates_updated?"\nUpdated: "+d.rates_updated:""));}
+    catch(e){return ctx.reply("⚠️ Conversion failed: "+e.message);}
+  });
+  bot.command("calc",ctx=>{
+    const q=ctx.match.trim();if(!q)return ctx.reply("Usage: /calc (1250 * 12) + 15% of 2000");
+    try{return ctx.reply("🧮 "+q+" = "+calculate(q).toLocaleString("en-US",{maximumFractionDigits:10}));}
+    catch(e){return ctx.reply("⚠️ "+e.message);}
+  });
+  bot.command("wiki",async ctx=>{
+    const q=ctx.match.trim();if(!q)return ctx.reply("Usage: /wiki Ada Lovelace");
+    try{const d=await lookupWikipedia(q);return ctx.reply(("📚 "+d.title+"\n\n"+d.summary+(d.url?"\n\n"+d.url:"")).slice(0,3900),{link_preview_options:{is_disabled:true}});}
+    catch(e){return ctx.reply("⚠️ Wikipedia lookup failed: "+e.message);}
+  });
+  bot.command("search",async ctx=>{
+    const q=ctx.match.trim();if(!q)return ctx.reply("Usage: /search latest technology news");
+    try{const d=await searchWeb(q),items=(d.results||[]).slice(0,5).map((x,i)=>(i+1)+". "+x.title+"\n"+x.url+(x.snippet?"\n"+x.snippet:""));
+      return ctx.reply(("🔎 "+(d.answer||"Search results")+(items.length?"\n\n"+items.join("\n\n"):"")).slice(0,3900),{link_preview_options:{is_disabled:true}});
+    }catch(e){return ctx.reply("⚠️ "+e.message);}
+  });
+  bot.command("urlcheck",async ctx=>{
+    const raw=ctx.match.trim()||repliedText(ctx);if(!raw)return ctx.reply("Usage: /urlcheck example.com (or reply to a message)");
+    const url=raw.match(/https?:\/\/[^\s]+/i)?.[0]||raw.split(/\s/u)[0];
+    try{const d=inspectUrl(url),lines=d.findings.length?d.findings.map(x=>(x.level==="high"?"🔴 ":x.level==="medium"?"🟠 ":"🟡 ")+x.text):["✅ No obvious warning patterns found."];
+      return ctx.reply("🛡️ URL CHECK — "+d.risk.toUpperCase()+" RISK\n"+d.hostname+"\n\n"+lines.join("\n")+"\n\n"+d.note,{link_preview_options:{is_disabled:true}});
+    }catch(e){return ctx.reply("⚠️ "+e.message);}
+  });
+  bot.command("hash",async ctx=>{const q=ctx.match.trim()||repliedText(ctx);if(!q)return ctx.reply("Usage: /hash some text (or reply to a message)");return ctx.reply("🔐 SHA-256\n\n"+sha256(q)+"\n\nOne-way text fingerprint, not encryption.");});
+  bot.command("uuid",ctx=>ctx.reply("🧩 "+createUuid()));
+  bot.command("textstats",async ctx=>{
+    const q=ctx.match.trim()||repliedText(ctx);if(!q)return ctx.reply("Usage: /textstats paste text here (or reply to a message)");
+    const d=textStats(q);return ctx.reply("📝 TEXT STATS\n\nWords: "+d.words+"\nCharacters: "+d.characters+"\nCharacters (no spaces): "+d.charactersNoSpaces+"\nSentences: "+d.sentences+"\nParagraphs: "+d.paragraphs+"\nEstimated reading time: "+d.readingMinutes+" min");
+  });
+  bot.command("poll",async ctx=>{
+    const parts=ctx.match.split("|").map(x=>x.trim()).filter(Boolean);
+    if(parts.length<3||parts.length>11)return ctx.reply("Usage: /poll Your question? | Option A | Option B (up to 10 options)");
+    const [q,...options]=parts;if(q.length>300||options.some(x=>x.length>100))return ctx.reply("Keep the question under 300 characters and each option under 100.");
+    try{return await ctx.api.sendPoll(ctx.chat.id,q,options,{is_anonymous:false});}catch(e){return ctx.reply("⚠️ Could not create the poll: "+e.message);}
+  });
+  bot.command("status",async ctx=>{
+    const m=process.memoryUsage(),p=await store.getProfile(ctx.from.id),u=Math.floor(process.uptime());
+    return ctx.reply("🛰️ PHANTOM AI v3.0 STATUS\n\nRuntime: online ✅\nNode.js: "+process.version+"\nUptime: "+Math.floor(u/3600)+"h "+Math.floor((u%3600)/60)+"m "+(u%60)+"s\nMemory: "+(m.rss/1048576).toFixed(1)+" MB RSS\nStorage: "+(store.persistent?"Upstash persistent ✅":"RAM only ⚠️")+"\nYour mode: "+resolvePersona(p).key+"\nAI model: "+(process.env.GEMINI_MODEL||"gemini-3.5-flash"));
+  });
+  bot.command("export",async ctx=>{
+    if(!isPrivate(ctx))return ctx.reply("🔒 For privacy, use /export in your private chat with PHANTOM.");
+    await ctx.replyWithChatAction("upload_document");
+    try{
+      const id=ctx.from.id,data={format:"PHANTOM AI personal data export",version:"3.0.0",exportedAt:new Date().toISOString(),
+        profile:await store.getProfile(id),privateChatHistory:await store.getHistory(id),
+        notes:await store.getDoc("notes",id,[]),expenses:await store.getDoc("expenses",id,[]),habits:await store.getDoc("habits",id,[]),
+        priceAlerts:await store.getDoc("alerts",id,[]),watchedPages:await store.getDoc("watches",id,[]),
+        reminders:store.persistent?await store.listReminders(id):[],aiMessagesToday:await store.getUsage(id),
+        exclusions:"Group-chat histories and server/API credentials are not included."};
+      const json=JSON.stringify(data,null,2);if(Buffer.byteLength(json,"utf8")>18*1024*1024)return ctx.reply("📦 Your export is too large for a Telegram document.");
+      return ctx.replyWithDocument(new InputFile(Buffer.from(json,"utf8"),"PHANTOM-AI-personal-backup.json"),{caption:"📦 Your PHANTOM AI v3.0 personal data backup. Keep this file private."});
+    }catch(e){return ctx.reply("⚠️ Export failed: "+e.message);}
+  });
+  bot.command("privacy",ctx=>ctx.reply("🔐 PHANTOM PRIVACY\n\n• Saved facts, settings, tasks, notes, expenses, habits and reminders belong to your bot account.\n• Conversation history is used for context. Group history is separated per member.\n• /export creates a private JSON backup of profile and personal records.\n• /reset clears current conversation history. /forget all removes saved facts.\n• Do not send passwords, API keys or secrets to an AI bot.\n\nUse /me to check whether Upstash storage is connected."));
+  bot.command("budget",async ctx=>{
+    const arg=ctx.match.trim(),p=await store.getProfile(ctx.from.id);
+    if(!arg)return ctx.reply("🎯 Monthly budget: "+(p.budget?fmtMoney(p.budget,p.currency):"not set")+"\nSet /budget 50000. Use /budget 0 to clear.");
+    const amount=parseAmount(arg);if(amount===null&&arg!=="0")return ctx.reply("Usage: /budget 50000 or /budget 0 to clear.");
+    p.budget=arg==="0"?0:amount;await store.saveProfile(ctx.from.id,p);
+    return ctx.reply(p.budget?"✅ Monthly budget set to "+fmtMoney(p.budget,p.currency):"✅ Monthly budget cleared.");
+  });
+  bot.command("currency",async ctx=>{
+    const value=ctx.match.trim(),p=await store.getProfile(ctx.from.id);
+    if(!value)return ctx.reply("💱 Display currency: "+(p.currency||"not set")+"\nExample: /currency NGN or /currency ₦");
+    if(!/^[A-Za-z]{3}$/.test(value)&&!/^[$₦£€]$/u.test(value))return ctx.reply("Use a three-letter currency code or one symbol such as ₦.");
+    p.currency=value.toUpperCase();await store.saveProfile(ctx.from.id,p);return ctx.reply("✅ Expense display currency set to "+p.currency+".");
   });
 
   /* ------------------------------ time zone ---------------------------- */
@@ -849,7 +973,7 @@ export function createBot(token) {
           rem: () => viewReminders(uid), todo: () => viewTodos(uid), brief: () => viewBriefing(uid),
           games: G.viewGames, notes: () => viewNotes(store, uid), exp: () => viewExpenses(store, uid, p),
           habits: () => viewHabits(store, uid, p.tz), alerts: () => viewAlerts(store, uid),
-          watching: () => viewWatches(store, uid),
+          watching: () => viewWatches(store, uid), tools: viewTools,
         };
         await ctx.answerCallbackQuery();
         return show(ctx, await (views[a] ?? viewMain)());

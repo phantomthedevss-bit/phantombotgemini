@@ -1,10 +1,12 @@
-# 👻 PHANTOM AI v3.1 — Telegram assistant powered by Gemini
+# 👻 PHANTOM AI v3.1.2 — Telegram assistant powered by Gemini
 
 One codebase, deployable on **Vercel** and/or **Render**.
 
 **Built and maintained by PHQNTOM.**
 
-> v3.1 is a major feature release: direct live-data commands, a utilities toolbox, local security checks, Telegram polls, account backups, safer calculator parsing, and three new AI personalities.
+> v3.1.2 also improves the PHANTOM Web Dashboard, fixes browser AI chat history retrieval, surfaces clearer Gemini diagnostics, and improves chat formatting, loading feedback and conversation search.
+
+> v3.1.2 is a major feature release: direct live-data commands, a utilities toolbox, local security checks, Telegram polls, account backups, safer calculator parsing, and three new AI personalities.
 
 ## What it does
 
@@ -12,7 +14,7 @@ One codebase, deployable on **Vercel** and/or **Render**.
 - 💬 Chat with memory that **survives restarts** (needs the free database)
 - 🖼 Photos · 🎤 incoming voice notes · 📄 PDFs and .txt files · 🔗 links (it reads the page)
 - 🎙️ `/speak` converts text or a replied-to message into a WAV voice file with selectable voices
-- 🧰 `/tools` opens the v3.1 toolbox; weather, news, crypto prices, currency conversion, calculator and Wikipedia have direct commands
+- 🧰 `/tools` opens the v3.1.2 toolbox; weather, news, crypto prices, currency conversion, calculator and Wikipedia have direct commands
 - 🛡️ Local URL warning checks, SHA-256 fingerprints, UUID generation and text statistics
 - 📊 Native Telegram polls, runtime status, private JSON data export and privacy information
 - 🎭 New personalities: study partner, research analyst and defensive security tutor
@@ -153,7 +155,7 @@ Open your deployed app's root URL (the Vercel or Render website) to access the p
 2. Optionally set `DASHBOARD_ADMIN_TELEGRAM_IDS` to your Telegram ID (get it with `/id`). Those IDs bypass maintenance mode, user blocks and the `ALLOWED_USER_IDS` private-bot allowlist.
 3. Redeploy the app, then open the normal project URL and sign in with `DASHBOARD_PASSWORD`.
 
-The dashboard uses an HttpOnly, SameSite=Strict, signed session cookie. Its AI chat and memories are separate from Telegram users' conversations. Dashboard analytics begin collecting users after v3.1 is deployed; earlier activity is not backfilled. **Connect Upstash Redis** to keep user records, settings, logs, memories and conversations across restarts. Without it, the dashboard works in RAM-only mode and data is temporary.
+The dashboard uses an HttpOnly, SameSite=Strict, signed session cookie. Its AI chat and memories are separate from Telegram users' conversations. Dashboard analytics begin collecting users after v3.1.2 is deployed; earlier activity is not backfilled. **Connect Upstash Redis** to keep user records, settings, logs, memories and conversations across restarts. Without it, the dashboard works in RAM-only mode and data is temporary.
 
 ## Add the database (needed for reminders, briefing, saved facts, permanent memory)
 

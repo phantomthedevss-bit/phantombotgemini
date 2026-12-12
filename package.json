@@ -1,7 +1,7 @@
 {
   "name": "phantom-ai-bot",
-  "version": "3.1.0",
-  "description": "PHANTOM AI v3.1 - Gemini Telegram assistant with owner control centre and web dashboard. Built by PHQNTOM.",
+  "version": "3.1.2",
+  "description": "PHANTOM AI v3.1.2 - Gemini Telegram assistant with owner control centre and web dashboard. Built by PHQNTOM.",
   "private": true,
   "type": "module",
   "main": "server.js",

@@ -2,7 +2,7 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { Bot } from "grammy";
 import { createStore } from "./store.js";
-import { chat, MODES } from "./ai.js";
+import { chat, MODES, conversationKey, friendlyError } from "./ai.js";
 import { COMMANDS } from "./bot.js";
 
 const botId = process.env.BOT_TOKEN ? process.env.BOT_TOKEN.split(":")[0] : "dashboard";
@@ -14,6 +14,9 @@ const loginAttempts = new Map();
 // One dashboard password represents one owner workspace. Keep data stable across logins.
 const webUid = () => "web:owner";
 const chatKey = (_sid, id) => "webchat:owner:" + id;
+export function dashboardHistoryKey(sid, id) {
+  return conversationKey(chatKey(sid, id), webUid(sid));
+}
 const asText = (v, max = 1000) => String(v ?? "").trim().slice(0, max);
 const safeEqual = (a, b) => timingSafeEqual(
   createHash("sha256").update(String(a)).digest(),
@@ -132,7 +135,7 @@ async function snapshot(sid, requestedConversation) {
     };
   }));
   const selected = conversations.find((x) => x.id === requestedConversation) || conversations[0];
-  const history = await store.getHistory(chatKey(sid, selected.id));
+  const history = await store.getHistory(dashboardHistoryKey(sid, selected.id));
   const activeCount = sorted.reduce((n, u) => n + (now - Number(u.lastSeen || 0) < 86400000 ? 1 : 0), 0);
   return {
     stats: {
@@ -196,7 +199,7 @@ async function handleAction(req, res, sid, body) {
       return send(res, 200, {
         ok: true,
         conversationId: conversation.id,
-        history: await store.getHistory(chatKey(sid, conversation.id)),
+        history: await store.getHistory(dashboardHistoryKey(sid, conversation.id)),
       });
     }
 
@@ -204,7 +207,7 @@ async function handleAction(req, res, sid, body) {
       const id = asText(body.conversationId, 60);
       const { list } = await ensureConversation(sid, id);
       const next = list.filter((x) => x.id !== id);
-      await store.clearHistory(chatKey(sid, id));
+      await store.clearHistory(dashboardHistoryKey(sid, id));
       if (!next.length) next.push({ id: randomUUID(), title: "New chat", createdAt: Date.now(), updatedAt: Date.now() });
       await store.setDoc("web-conversations", uid, next);
       return send(res, 200, { ok: true, conversations: next, activeConversationId: next[0].id });
@@ -245,7 +248,7 @@ async function handleAction(req, res, sid, body) {
       return send(res, 200, {
         ok: true,
         answer,
-        history: await store.getHistory(chatKey(sid, id)),
+        history: await store.getHistory(dashboardHistoryKey(sid, id)),
         conversations: list,
       });
     }
@@ -382,8 +385,17 @@ export async function handleDashboard(req, res) {
   try {
     return await handleAction(req, res, session.sid, body);
   } catch (err) {
-    console.error("[dashboard]", err?.message || err);
-    await store.recordError({ source: "dashboard", message: err?.message || "Dashboard request failed" }).catch(() => {});
-    return send(res, 500, { ok: false, error: "The dashboard could not complete that action. Check the system logs." });
+    const diagnostic = String(err?.message || "Dashboard request failed")
+      .replace(/bot\d+:[A-Za-z0-9_-]+/g, "[redacted bot token]")
+      .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, "[redacted Google API key]")
+      .replace(/Bearer\s+[A-Za-z0-9._~-]+/gi, "Bearer [redacted]")
+      .slice(0, 240);
+    console.error("[dashboard]", diagnostic);
+    await store.recordError({ source: "dashboard", message: diagnostic }).catch(() => {});
+    return send(res, 500, {
+      ok: false,
+      error: friendlyError(err),
+      diagnostic,
+    });
   }
 }

@@ -8,6 +8,13 @@ const getFallbackModel = () => process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-
 const MAX_TURNS = Number(process.env.MAX_HISTORY_TURNS || 12);
 const MAX_TOOL_STEPS = 5;
 
+/** Keep each group member's Gemini conversation private. */
+export function conversationKey(chatId, userId) {
+  const chat = String(chatId);
+  const user = String(userId);
+  return chat === user ? chat : "chat:" + chat + ":user:" + user;
+}
+
 let client;
 function getClient() {
   if (!client) {
@@ -189,22 +196,24 @@ export async function chat({ store, userId, chatId, parts, historyNote, name }) 
     await store.saveProfile(userId, profile);
   }
 
-  const history = await store.getHistory(chatId);
+  const historyId = conversationKey(chatId, userId);
+  const history = await store.getHistory(historyId);
   const contents = [...toContents(history), { role: "user", parts }];
   const env = { store, userId, chatId, profile };
   const text = await generate({ contents, system: buildSystem(profile, true), env });
 
   history.push({ role: "user", text: historyNote ?? partsToText(parts) }, { role: "model", text });
-  await store.saveHistory(chatId, history.slice(-MAX_TURNS * 2));
+  await store.saveHistory(historyId, history.slice(-MAX_TURNS * 2));
   return text;
 }
 
 /** Redo the last answer. Returns null if there's nothing (text-only) to redo. */
 export async function regenerate({ store, userId, chatId, name }) {
-  const history = await store.getHistory(chatId);
+  const historyId = conversationKey(chatId, userId);
+  const history = await store.getHistory(historyId);
   const last = history.at(-2);
   if (!last || last.role !== "user" || last.text.startsWith("[User sent")) return null;
-  await store.saveHistory(chatId, history.slice(0, -2));
+  await store.saveHistory(historyId, history.slice(0, -2));
   return chat({ store, userId, chatId, parts: [{ text: last.text }], name });
 }
 

@@ -1,7 +1,7 @@
 {
   "name": "phantom-ai-bot",
-  "version": "2.2.0",
-  "description": "PHANTOM AI - Telegram bot powered by Google Gemini. Runs on Render and Vercel.",
+  "version": "2.3.0",
+  "description": "PHANTOM AI - Telegram assistant powered by Google Gemini, built by PHQNTOM. Runs on Render and Vercel.",
   "private": true,
   "type": "module",
   "main": "server.js",

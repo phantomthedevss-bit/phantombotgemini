@@ -1,7 +1,8 @@
 // src/bot.js — the bot itself. Shared by BOTH the Render server and the Vercel function.
-import { Bot, InlineKeyboard } from "grammy";
-import { chat, regenerate, oneShot, MODES, resolvePersona, friendlyError } from "./ai.js";
+import { Bot, InlineKeyboard, InputFile } from "grammy";
+import { chat, regenerate, oneShot, MODES, resolvePersona, friendlyError, conversationKey } from "./ai.js";
 import { createStore } from "./store.js";
+import { generateSpeech, SPEAK_VOICES, isSupportedVoice, friendlySpeechError } from "./voice.js";
 import { replyLong, sendLongTo } from "./format.js";
 import { buildBriefing } from "./scheduler.js";
 import { isValidTimeZone, formatLocal, parseHHMM, REPEAT_LABELS } from "./timeutil.js";
@@ -22,6 +23,7 @@ export const COMMANDS = [
   { command: "persona", description: "Create your own personality" },
   { command: "remember", description: "Save a fact about you" },
   { command: "facts", description: "See / delete what I know about you" },
+  { command: "forget", description: "Delete one or all saved facts" },
   { command: "remind", description: "/remind call mum in 2 hours" },
   { command: "reminders", description: "See / cancel reminders" },
   { command: "todo", description: "Your to-do list" },
@@ -29,6 +31,7 @@ export const COMMANDS = [
   { command: "games", description: "🎮 Trivia, hangman, puzzles & more" },
   { command: "note", description: "Save a quick note" },
   { command: "notes", description: "See / search your notes" },
+  { command: "findnote", description: "Search saved notes by keyword" },
   { command: "spent", description: "/spent 5000 lunch — log an expense" },
   { command: "expenses", description: "Spending summary & budget" },
   { command: "habit", description: "Track a daily habit" },
@@ -39,6 +42,8 @@ export const COMMANDS = [
   { command: "translate", description: "/translate french Good morning" },
   { command: "summarize", description: "Summarize text or a replied message" },
   { command: "fix", description: "Fix grammar and spelling" },
+  { command: "speak", description: "Turn text into a Gemini voice file" },
+  { command: "about", description: "About PHANTOM AI and its creator" },
   { command: "reset", description: "Start a fresh chat" },
   { command: "time", description: "/time Asia/Tokyo" },
   { command: "me", description: "Your profile & settings" },
@@ -77,18 +82,19 @@ truth or dare, tic-tac-toe, rock-paper-scissors, guess the number, word chain an
 All offline, free, no API needed.
 
 Commands
-/menu — button menu · /games — games menu
+/menu — button menu · /games — games menu · /about — bot info
 /mode — switch personality · /persona — create your own
-/remember <fact> · /facts — what I know about you
+/remember <fact> · /facts · /forget <number|all> — saved facts
 /remind <text> · /reminders — your reminders (one-off or repeating)
 /todo — your to-do list (tap to tick items off)
 /briefing — daily morning briefing
-/note <text> · /notes — quick notes
+/note <text> · /notes · /findnote <word> — quick notes
 /spent <amount> <what> · /expenses — spending tracker
 /habit add <name> · /habits — habit streaks
 /alerts — price alerts · /watching — watched pages
 /timezone <Area/City> — needed for reminders & briefing
 /translate <language> <text> · /summarize · /fix
+/speak <text> — create a WAV voice file (reply to a message also works)
 /reset — fresh chat · /me — your settings · /id
 
 In groups, mention me (@username) or reply to one of my messages.`;
@@ -204,7 +210,8 @@ export function createBot(token) {
       [["🌅 Daily briefing", "menu:brief"], ["🎮 Games", "menu:games"]],
       [["📝 Notes", "menu:notes"], ["💰 Expenses", "menu:exp"]],
       [["🔁 Habits", "menu:habits"], ["🔔 Alerts", "menu:alerts"]],
-      [["🧹 New chat", "ai:reset"], ["❓ Help", "menu:help"]],
+      [["👀 Page watches", "menu:watching"], ["🧹 New chat", "ai:reset"]],
+      [["❓ Help", "menu:help"]],
     ]),
   });
 
@@ -377,12 +384,13 @@ export function createBot(token) {
   );
 
   bot.command("help", (ctx) => ctx.reply(HELP));
+  bot.command("about", (ctx) => ctx.reply("👻 PHANTOM AI v2.3.0\nPowered by Google Gemini.\nBuilt and maintained by PHQNTOM.\n\nUse /help to see every command."));
   bot.command("menu", (ctx) => ctx.reply(viewMain().text, { reply_markup: viewMain().kb }));
 
   bot.command("id", (ctx) => ctx.reply(`🪪 Your user ID: ${ctx.from?.id}\n💬 This chat ID: ${ctx.chat.id}`));
 
   bot.command("reset", async (ctx) => {
-    await store.clearHistory(ctx.chat.id);
+    await store.clearHistory(conversationKey(ctx.chat.id, ctx.from.id));
     return ctx.reply("🧹 Fresh start! (I still remember the facts you saved. Manage them with /facts.)");
   });
 
@@ -665,6 +673,37 @@ export function createBot(token) {
     );
   });
 
+  /* -------------------------------- voice output ------------------------------- */
+
+  bot.command("speak", async (ctx) => {
+    const raw = ctx.match.trim() || repliedText(ctx);
+    if (!raw) {
+      return ctx.reply("Usage: /speak <text>\nReply to a message with /speak, or choose a voice: /speak Puck | Hello there!");
+    }
+    let text = raw;
+    let voice = process.env.GEMINI_TTS_VOICE || "Kore";
+    const selected = raw.match(/^([a-z0-9_-]+)\s*\|\s*([\s\S]+)$/i);
+    if (selected) {
+      voice = selected[1];
+      text = selected[2].trim();
+    }
+    if (!isSupportedVoice(voice)) return ctx.reply("Unknown voice. Choose one of: " + SPEAK_VOICES.join(", "));
+    if (text.length > 3000) return ctx.reply("✂️ Keep the text under 3,000 characters.");
+    if (!(await withinLimit(ctx.from.id))) return ctx.reply(limitText());
+
+    await ctx.replyWithChatAction("upload_document");
+    try {
+      const audio = await generateSpeech(text, { voice, style: "Warm, natural, clear conversational delivery." });
+      return ctx.replyWithDocument(new InputFile(audio, "PHANTOM-AI-" + voice + ".wav"), {
+        caption: "🎙️ PHANTOM AI voice · " + voice,
+        ...replyOpts(ctx),
+      });
+    } catch (err) {
+      console.error("[speak]", err && err.message ? err.message : err);
+      return ctx.reply(friendlySpeechError(err));
+    }
+  });
+
   /* ----------------------------------- games ---------------------------------- */
 
   bot.command("games", async (ctx) => {
@@ -781,7 +820,7 @@ export function createBot(token) {
       /* ---- buttons under AI answers ---- */
       if (ns === "ai") {
         if (a === "reset") {
-          await store.clearHistory(chatId);
+          await store.clearHistory(conversationKey(chatId, uid));
           await ctx.answerCallbackQuery({ text: "🧹 Fresh chat" });
           await clearButtons();
           return;
@@ -921,20 +960,25 @@ export function createBot(token) {
       if (isPrivate(ctx)) await ctx.reply("🤔 Unknown command. Try /help");
       return;
     }
-    if (!shouldRespond(ctx)) return;
+    // Active chat games accept plain-text moves in groups; normal group chat still needs a mention/reply.
+    const game = await G.loadGame(store, ctx.chat.id);
+    const gameAcceptsPlainText = game?.kind === "number" || game?.kind === "chain";
+    if (!shouldRespond(ctx) && !gameAcceptsPlainText) return;
 
     const text = cleanText(ctx, raw);
     if (!text) return;
 
     // An active game in this chat intercepts plain text before it reaches the AI.
-    const game = await G.loadGame(store, ctx.chat.id);
-    if (game?.kind === "number" && /^-?\d+$/.test(text.trim())) {
-      const v = await G.guessNumber(store, ctx.chat.id, ctx.from.id, Number(text.trim()));
-      if (v) return ctx.reply(v.text, { reply_markup: v.kb, parse_mode: "Markdown", ...replyOpts(ctx) });
+    if (game?.kind === "number") {
+      if (/^-?\d+$/.test(text.trim())) {
+        const v = await G.guessNumber(store, ctx.chat.id, ctx.from.id, Number(text.trim()));
+        if (v) return ctx.reply(v.text, { reply_markup: v.kb, parse_mode: "Markdown", ...replyOpts(ctx) });
+      } else if (!shouldRespond(ctx)) return;
     }
     if (game?.kind === "chain") {
       const v = await G.tryWordChain(store, ctx.chat.id, ctx.from.id, text);
       if (v) return ctx.reply(v.text, { reply_markup: v.kb, parse_mode: "Markdown", ...replyOpts(ctx) });
+      if (!shouldRespond(ctx)) return;
     }
 
     // If the user replies to someone else's message, give Gemini that message as context.

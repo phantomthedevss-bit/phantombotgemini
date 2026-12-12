@@ -1,12 +1,15 @@
-# 👻 PHANTOM AI v2.2 — Telegram assistant powered by Gemini
+# 👻 PHANTOM AI v2.3 — Telegram assistant powered by Gemini
 
-One codebase, deployable on **Vercel** and/or **Render**. Free.
+One codebase, deployable on **Vercel** and/or **Render**.
+
+**Built and maintained by PHQNTOM.**
 
 ## What it does
 
 **Talk to it**
 - 💬 Chat with memory that **survives restarts** (needs the free database)
-- 🖼 Photos · 🎤 voice notes · 📄 PDFs and .txt files · 🔗 links (it reads the page)
+- 🖼 Photos · 🎤 incoming voice notes · 📄 PDFs and .txt files · 🔗 links (it reads the page)
+- 🎙️ `/speak` converts text or a replied-to message into a WAV voice file with selectable voices
 - 🎭 Personalities: assistant, coder, teacher, concise, naija buddy, life coach, creative writer, **plus your own** (`/persona`)
 
 **It can DO things** (function calling: just ask in plain words)
@@ -29,14 +32,14 @@ One codebase, deployable on **Vercel** and/or **Render**. Free.
 **🎮 Games — `/games`** (all offline: no API key, no internet data, no Gemini quota used)
 Trivia (9 categories) · Hangman (5 categories) · Riddles · Emoji quiz · Would-you-rather ·
 Truth or dare · Guess the number · Tic-tac-toe (vs the bot) · Rock-paper-scissors ·
-Dice / coin flip / card draw · Word chain (play with friends in a group) · Jokes, quotes & random facts ·
+Dice / coin flip / card draw · Word chain and number-game guesses work as ordinary group messages · Jokes, quotes & random facts ·
 Magic 8-ball · a personal scoreboard across all of them.
 
 **Buttons**
 - `/menu` opens a button menu
 - Under every answer: 🔄 Regenerate · ✂️ Shorter · 🧹 New chat
 
-> **No new environment variables or database changes are needed for v2.2.** Games, notes, expenses and
+> **No new required environment variables or database changes are needed for v2.3.** Voice generation uses the existing `GEMINI_API_KEY`; `GEMINI_TTS_MODEL` and `GEMINI_TTS_VOICE` are optional overrides. Games, notes, expenses and
 > habits work even without Upstash connected (they just won't survive a restart). Price alerts,
 > page watching and scheduled AI messages need Upstash, same as reminders already did.
 
@@ -61,6 +64,8 @@ Magic 8-ball · a personal scoreboard across all of them.
 | `/alerts` | Your active price alerts (set them by just asking, e.g. "alert me when eth hits 4000") |
 | `/watching` | Pages you're watching for changes |
 | `/translate` · `/summarize` · `/fix` | One-off helpers (also work on a replied message) |
+| `/speak <text>` | Create a WAV voice file; reply to a message with `/speak`, or use `Puck \| text` |
+| `/about` | Show bot version and PHQNTOM creator credit |
 | `/reset` | Fresh chat (saved facts are kept) |
 | `/me` | Your settings, and whether the database is connected |
 | `/id` | Your Telegram user ID |
@@ -72,6 +77,7 @@ phantom-ai-bot/
 ├── src/
 │   ├── bot.js        # commands, menus, buttons (shared)
 │   ├── ai.js         # Gemini chat + function-calling loop + personas (shared)
+│   ├── voice.js      # Gemini text-to-speech WAV generation
 │   ├── tools.js      # everything Gemini can DO: weather, news, reminders... (shared)
 │   ├── games.js       # offline games: trivia, hangman, tic-tac-toe, word chain...
 │   ├── data.js        # built-in content for the games (no API, no keys)
@@ -251,7 +257,7 @@ On Render, pushing to GitHub redeploys it and it re-registers its own webhook.
 
 ## Notes
 
-- **Privacy:** chat history and saved facts are stored in *your* Upstash database. On the Gemini free tier, Google may use prompts to improve its products, so avoid sending secrets.
+- **Privacy:** chat history and saved facts are stored in *your* Upstash database. Group conversation history is now separated per user, so group members do not share the same AI context. On the Gemini free tier, Google may use prompts to improve its products, so avoid sending secrets.
 - **Link reading:** the bot refuses addresses on private networks (localhost, 10.x, 192.168.x and similar). Use `ALLOWED_USER_IDS` so only you can ask it to open links.
 - **Data sources (all free, no key):** Open-Meteo (weather), Google News RSS (headlines, an unofficial feed that may change), CoinGecko (crypto, rate-limited), Wikipedia, and exchange rates by [Exchange Rate API](https://www.exchangerate-api.com), whose free endpoint asks for this attribution.
 - **Local testing:** `cp .env.example .env`, fill it in, `npm install`, `npm run dev` (long-polling). Use a third bot token, because polling removes that bot's webhook.

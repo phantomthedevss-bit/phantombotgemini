@@ -75,7 +75,17 @@ export async function generateSpeech(text, options = {}) {
     throw error;
   }
 
-  const encoded = payload && payload.output_audio && payload.output_audio.data;
+  // The raw REST API exposes audio blocks under steps[].content[].data.
+  // output_audio.data is also accepted for SDK-shaped responses.
+  const audioBlocks = Array.isArray(payload.steps)
+    ? payload.steps
+        .filter((step) => step && step.type === "model_output")
+        .flatMap((step) => Array.isArray(step.content) ? step.content : [])
+        .filter((block) => block && block.type === "audio" && typeof block.data === "string")
+    : [];
+  const encoded = audioBlocks.length
+    ? audioBlocks[audioBlocks.length - 1].data
+    : payload.output_audio && payload.output_audio.data;
   if (typeof encoded !== "string" || !encoded) {
     throw new Error("Gemini TTS completed without returning audio.");
   }

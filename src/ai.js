@@ -100,7 +100,7 @@ export function resolvePersona(profile) {
   return { key: MODES[profile.mode] ? profile.mode : "assistant", label: builtin.label, prompt: builtin.prompt };
 }
 
-function buildSystem(profile, withTools) {
+function buildSystem(profile, withTools, readOnly = false) {
   const persona = resolvePersona(profile);
   const lines = [persona.prompt, ""];
 
@@ -122,21 +122,30 @@ function buildSystem(profile, withTools) {
       "You can call tools. Rules:",
       "- Use tools for live data (weather, news, prices, exchange rates, web pages) instead of guessing.",
       "- Use the calculator tool for any non-trivial arithmetic.",
-      "- If the user shares an important lasting detail about themselves or asks you to remember something, call save_fact.",
-      "- For reminders call set_reminder. Use in_minutes for relative times; for clock times compute datetime_local from the user's current local time above.",
-      "- For repeating reminders ('every day at 8', 'every Monday') also set repeat, with datetime_local = the first occurrence.",
-      "- Tasks without a specific time go on the to-do list: add_todo, list_todos, complete_todo, delete_todo.",
-      "- If the user says where they live and their time zone isn't set, call set_timezone.",
-      "- Notes: save_note / search_notes / delete_note. Spending: log_expense (a photo of a receipt: read the total and log it), expense_summary, configure_money. Habits: add_habit, check_habit, list_habits.",
-      "- To be notified when a crypto price or exchange rate crosses a level use set_price_alert; to be told when a web page changes use watch_page.",
-      "- To have an AI-written message sent later or on a schedule (e.g. 'every morning send me a motivational quote', 'remind me Friday with a summary of Bitcoin news') use schedule_ai_message with a self-contained prompt.",
-      "- Never claim you set a reminder, saved a fact or changed a setting unless the tool result confirms it. If a tool returns an error, explain it simply.",
       "- When you used a tool, answer in natural language; don't dump raw JSON.",
     );
+    if (readOnly) {
+      lines.push(
+        "- This is the PHANTOM browser dashboard. Only read-only information tools are available.",
+        "- Do not claim to save facts, add notes, create reminders, change settings, track activities, or send messages.",
+        "- The owner manages saved facts in the dashboard Memory section. Explain this when they ask you to remember something.",
+      );
+    } else {
+      lines.push(
+        "- If the user shares an important lasting detail about themselves or asks you to remember something, call save_fact.",
+        "- For reminders call set_reminder. Use in_minutes for relative times; for clock times compute datetime_local from the user's current local time above.",
+        "- For repeating reminders ('every day at 8', 'every Monday') also set repeat, with datetime_local = the first occurrence.",
+        "- Tasks without a specific time go on the to-do list: add_todo, list_todos, complete_todo, delete_todo.",
+        "- If the user says where they live and their time zone isn't set, call set_timezone.",
+        "- Notes: save_note / search_notes / delete_note. Spending: log_expense (a photo of a receipt: read the total and log it), expense_summary, configure_money. Habits: add_habit, check_habit, list_habits.",
+        "- To be notified when a crypto price or exchange rate crosses a level use set_price_alert; to be told when a web page changes use watch_page.",
+        "- To have an AI-written message sent later or on a schedule (e.g. 'every morning send me a motivational quote', 'remind me Friday with a summary of Bitcoin news') use schedule_ai_message with a self-contained prompt.",
+        "- Never claim you set a reminder, saved a fact or changed a setting unless the tool result confirms it. If a tool returns an error, explain it simply.",
+      );
+    }
   }
   return lines.join("\n");
 }
-
 /* ------------------------------- Gemini calls ------------------------------ */
 
 function modelList() {
@@ -215,7 +224,7 @@ export async function chat({ store, userId, chatId, parts, historyNote, name, re
   const history = await store.getHistory(historyId);
   const contents = [...toContents(history), { role: "user", parts }];
   const env = { store, userId, chatId, profile, readOnly };
-  const text = await generate({ contents, system: buildSystem(profile, true), env });
+  const text = await generate({ contents, system: buildSystem(profile, true, readOnly), env });
 
   history.push({ role: "user", text: historyNote ?? partsToText(parts) }, { role: "model", text });
   await store.saveHistory(historyId, history.slice(-MAX_TURNS * 2));

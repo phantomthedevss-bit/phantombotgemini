@@ -17,6 +17,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, processed, database: bot.store.persistent });
   } catch (err) {
     console.error("❌ Cron failed:", err);
+    await bot.store.recordError({ source: "scheduler", message: err?.message || "Cron failed" }).catch(() => {});
     return res.status(500).json({ ok: false, error: err.message });
   }
 }

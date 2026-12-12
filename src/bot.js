@@ -162,6 +162,11 @@ export function createBot(token) {
   bot.use(async (ctx, next) => {
     const user = ctx.from;
     if (user?.id && !user.is_bot) {
+      const telegramId = String(user.id);
+      const isAdmin = dashboardAdmins.has(telegramId);
+      // Do not track or broadcast accounts rejected by the private-bot allowlist.
+      const isAllowlisted = !allowed.length || allowed.includes(telegramId) || isAdmin;
+      if (!isAllowlisted) return next();
       try {
         await store.recordActivity({
           id: user.id,
@@ -175,7 +180,6 @@ export function createBot(token) {
           store.getBotSettings(),
           store.getUserControl(user.id),
         ]);
-        const isAdmin = dashboardAdmins.has(String(user.id));
         let blockedReason = "";
         if (!isAdmin && control.blocked) blockedReason = "⛔ Your access to PHANTOM AI has been disabled by its administrator.";
         else if (!isAdmin && settings.maintenance) blockedReason = "🛠 PHANTOM AI is in maintenance mode. Please try again later.";
@@ -445,7 +449,7 @@ export function createBot(token) {
 
   bot.use(async (ctx, next) => {
     if (ctx.message?.text?.startsWith("/id")) return next(); // always allow, so you can find your ID
-    if (allowed.length && !allowed.includes(String(ctx.from?.id))) {
+    if (allowed.length && !allowed.includes(String(ctx.from?.id)) && !dashboardAdmins.has(String(ctx.from?.id))) {
       if (ctx.callbackQuery) await ctx.answerCallbackQuery({ text: "🔒 Private bot", show_alert: true });
       else if (isPrivate(ctx)) await ctx.reply("🔒 This is a private bot.");
       return;

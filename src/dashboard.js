@@ -11,8 +11,9 @@ const COOKIE = "phantom_admin";
 const SESSION_MS = 12 * 60 * 60 * 1000;
 const loginAttempts = new Map();
 
-const webUid = (sid) => "web:" + sid;
-const chatKey = (sid, id) => "webchat:" + sid + ":" + id;
+// One dashboard password represents one owner workspace. Keep data stable across logins.
+const webUid = () => "web:owner";
+const chatKey = (_sid, id) => "webchat:owner:" + id;
 const asText = (v, max = 1000) => String(v ?? "").trim().slice(0, max);
 const safeEqual = (a, b) => timingSafeEqual(
   createHash("sha256").update(String(a)).digest(),
@@ -107,15 +108,24 @@ async function snapshot(sid, requestedConversation) {
   const now = Date.now();
   const active24h = sorted.filter((u) => now - Number(u.lastSeen || 0) < 86400000).length;
   const active7d = sorted.filter((u) => now - Number(u.lastSeen || 0) < 7 * 86400000).length;
-  const usageRows = await Promise.all(sorted.slice(0, 500).map(async (u) => ({
-    id: u.id,
-    used: await store.getUsage(u.id),
-  })));
+  const [usageRows, totalUsageToday] = await Promise.all([
+    Promise.all(sorted.slice(0, 250).map(async (u) => ({
+      id: u.id,
+      used: await store.getUsage(u.id),
+    }))),
+    store.getTotalUsageToday(),
+  ]);
   const usage = new Map(usageRows.map((x) => [String(x.id), x.used]));
   const controls = await Promise.all(sorted.slice(0, 250).map(async (u) => {
     const control = await store.getUserControl(u.id);
     return {
-      ...u,
+      id: u.id,
+      firstName: u.firstName,
+      username: u.username,
+      chatType: u.chatType,
+      firstSeen: u.firstSeen,
+      lastSeen: u.lastSeen,
+      messages: u.messages,
       blocked: Boolean(control.blocked),
       dailyLimit: control.dailyLimit === undefined ? null : control.dailyLimit,
       usedToday: usage.get(String(u.id)) || 0,
@@ -130,7 +140,7 @@ async function snapshot(sid, requestedConversation) {
       active24h,
       active7d,
       messages: users.reduce((n, u) => n + Number(u.messages || 0), 0),
-      aiRequestsToday: usageRows.reduce((n, u) => n + u.used, 0),
+      aiRequestsToday: totalUsageToday,
       privateUsers: users.filter((u) => Boolean(u.privateChatId)).length,
     },
     users: controls,
@@ -309,14 +319,22 @@ async function handleAction(req, res, sid, body) {
       const telegram = new Bot(process.env.BOT_TOKEN);
       let delivered = 0;
       let failed = 0;
-      for (const user of recipients.slice(0, 300)) {
-        try {
-          await telegram.api.sendMessage(user.privateChatId, message);
-          delivered++;
-        } catch {
-          failed++;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 45));
+      const batchSize = 20;
+      const capped = recipients.slice(0, 300);
+      for (let i = 0; i < capped.length; i += batchSize) {
+        const batch = capped.slice(i, i + batchSize);
+        const results = await Promise.all(batch.map(async (user) => {
+          try {
+            await telegram.api.sendMessage(user.privateChatId, message);
+            return true;
+          } catch {
+            return false;
+          }
+        }));
+        delivered += results.filter(Boolean).length;
+        failed += results.length - results.filter(Boolean).length;
+        // Keep each burst below Telegram's global broadcast rate and leave room for other bot traffic.
+        if (i + batchSize < capped.length) await new Promise((resolve) => setTimeout(resolve, 1_000));
       }
       return send(res, 200, { ok: true, delivered, failed, skipped: Math.max(0, recipients.length - 300) });
     }

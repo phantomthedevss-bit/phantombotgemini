@@ -47,9 +47,7 @@ Magic 8-ball · a personal scoreboard across all of them.
 - `/menu` opens a button menu
 - Under every answer: 🔄 Regenerate · ✂️ Shorter · 🧹 New chat
 
-> **No new required environment variables or database changes are needed for v3.1.** Voice generation uses the existing `GEMINI_API_KEY`; `GEMINI_TTS_MODEL` and `GEMINI_TTS_VOICE` are optional overrides. Games, notes, expenses and
-> habits work even without Upstash connected (they just won't survive a restart). Price alerts,
-> page watching and scheduled AI messages need Upstash, same as reminders already did.
+> The core Telegram bot continues to work without dashboard credentials. To use the Owner Control Centre, configure `DASHBOARD_PASSWORD` and `DASHBOARD_SESSION_SECRET` as described below. Voice generation uses the existing `GEMINI_API_KEY`; `GEMINI_TTS_MODEL` and `GEMINI_TTS_VOICE` are optional overrides. Games, notes, expenses and habits work without Upstash connected (but data will not survive restarts). Dashboard analytics, settings, memories and conversations are also temporary without Upstash. Price alerts, page watching and scheduled AI messages need Upstash, same as reminders already did.
 
 ## Commands
 
@@ -152,7 +150,7 @@ Open your deployed app's root URL (the Vercel or Render website) to access the p
 
 **Dashboard setup**
 1. Add `DASHBOARD_PASSWORD` and `DASHBOARD_SESSION_SECRET` to your Vercel / Render environment variables. Use long, unique values; generate the session secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
-2. Optionally set `DASHBOARD_ADMIN_TELEGRAM_IDS` to your Telegram ID (get it with `/id`). Those IDs can still use the bot during maintenance mode and bypass user blocks.
+2. Optionally set `DASHBOARD_ADMIN_TELEGRAM_IDS` to your Telegram ID (get it with `/id`). Those IDs bypass maintenance mode, user blocks and the `ALLOWED_USER_IDS` private-bot allowlist.
 3. Redeploy the app, then open the normal project URL and sign in with `DASHBOARD_PASSWORD`.
 
 The dashboard uses an HttpOnly, SameSite=Strict, signed session cookie. Its AI chat and memories are separate from Telegram users' conversations. Dashboard analytics begin collecting users after v3.1 is deployed; earlier activity is not backfilled. **Connect Upstash Redis** to keep user records, settings, logs, memories and conversations across restarts. Without it, the dashboard works in RAM-only mode and data is temporary.

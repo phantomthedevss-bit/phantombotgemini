@@ -209,6 +209,8 @@ export function createStore(botId) {
       const at = Date.now();
       const message = String(entry?.message || "Unknown error")
         .replace(/bot\d+:[A-Za-z0-9_-]+/g, "[redacted bot token]")
+        .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, "[redacted Google API key]")
+        .replace(/Bearer\s+[A-Za-z0-9._~-]+/gi, "Bearer [redacted]")
         .replace(/(api[_-]?key|token|password)\s*[:=]\s*\S+/gi, "$1=[redacted]")
         .slice(0, 500);
       const record = {
@@ -273,13 +275,20 @@ export function createStore(botId) {
     /* ------------------------------ daily usage ------------------------------ */
     // Only used when DAILY_MESSAGE_LIMIT is set, so it costs nothing otherwise.
     async bumpUsage(userId) {
-      const key = k("usage", userId, new Date().toISOString().slice(0, 10));
+      const day = new Date().toISOString().slice(0, 10);
+      const key = k("usage", userId, day);
       const n = Number(await redis.incr(key));
       if (n === 1) await redis.expire(key, 172_800);
+      const totalKey = k("usage-total", day);
+      const total = Number(await redis.incr(totalKey));
+      if (total === 1) await redis.expire(totalKey, 172_800);
       return n;
     },
     async getUsage(userId) {
       return Number((await redis.get(k("usage", userId, new Date().toISOString().slice(0, 10)))) ?? 0);
+    },
+    async getTotalUsageToday() {
+      return Number((await redis.get(k("usage-total", new Date().toISOString().slice(0, 10)))) ?? 0);
     },
 
     /* ----------------------------- history ----------------------------- */
